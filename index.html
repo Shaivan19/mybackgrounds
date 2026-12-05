@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>South Elevation 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a site engineer's measuring tool: exact, calm, no decoration.
+   IDEA: a measured survey model; tap any surface and read its tape-measure sizes.
+   PICTURE: the facade itself in daylight, with dimension chains drawn on it.
+   COLOUR and TYPE: warm plaster white, graphite ink, safety orange for the selection; Archivo + Source Sans 3.
+   LAYOUT: compact title row, model left (wide), measurement card right; stacks below 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#f5f4f0,#15171a);--panel:light-dark(#ffffff,#1d2024);--ink:light-dark(#1b1e22,#e9e7e2);--mute:light-dark(#5d636b,#a3a8ae);--line:light-dark(#dcd9d1,#33373d);--sel:#ff5a1f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Archivo,system-ui,sans-serif;margin:0;line-height:1.05;text-wrap:balance}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding:18px max(3vw,16px) 12px;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:end;justify-content:space-between;border-bottom:1px solid var(--line)}
+.top h1{font-size:clamp(24px,3vw,36px);font-weight:800}
+.top p{margin:6px 0 0;color:var(--mute);max-width:70ch;font-size:15px}
+.big{display:flex;gap:22px;flex-wrap:wrap}
+.big div{font-family:Archivo;font-weight:700;font-size:24px;line-height:1}
+.big small{display:block;font:600 13px "Source Sans 3";color:var(--mute);margin-top:4px}
+</style>
+<header class="top">
+  <div>
+    <h1>South elevation: wall plaster takeoff in 3D</h1>
+    <p>Click any surface to read the exact size of that one visible face (L × H), down to the smallest strip between frames. Drag to orbit, scroll or pinch to zoom, right-drag to pan.</p>
+  </div>
+  <div class="big">
+    <div>80'-11¼"<small>overall width</small></div>
+    <div>35'-8"<small>ground to parapet</small></div>
+    <div id="hdrNet">…<small>wall plaster sq ft</small></div>
+  </div>
+</header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) 370px;align-items:start}
+.view{position:relative;height:clamp(440px,calc(100vh - 130px),920px);background:#cfdbe6;overflow:hidden}
+.view canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;cursor:grab}
+.view canvas.hov{cursor:pointer}
+.lab{position:absolute;left:0;top:0;pointer-events:none;font:700 12px Archivo,sans-serif;padding:2px 6px;border-radius:3px;white-space:nowrap;background:rgba(255,255,255,.92);color:#1b1e22;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.lab.w{background:rgba(27,30,34,.82);color:#fff;font-weight:600}
+.views{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 24px);z-index:2}
+.views button,.tog button,.quick button,.act{min-height:40px;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;font-size:14px}
+.views button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.status{position:absolute;inset:0;display:grid;place-items:center;color:#334;font-weight:600}
+.hint{position:absolute;right:12px;bottom:10px;font-size:13px;color:#2b3036;background:rgba(255,255,255,.8);padding:4px 8px;border-radius:4px;pointer-events:none}
+.tip{position:absolute;left:0;top:0;pointer-events:none;font:600 13px "Source Sans 3",sans-serif;background:#1b1e22;color:#fff;padding:3px 8px;border-radius:4px;display:none;white-space:nowrap;z-index:3}
+aside{border-left:1px solid var(--line);background:var(--panel);padding:16px 18px 26px;overflow:auto;max-height:clamp(440px,calc(100vh - 130px),920px)}
+aside h2{font-size:17px;margin:20px 0 8px}
+aside h2:first-child{margin-top:0}
+.tog,.quick{display:flex;flex-wrap:wrap;gap:6px}
+.tog button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.quick button{min-height:36px;font-size:13px;padding:5px 10px}
+.row{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px}
+.row input{flex:1;accent-color:var(--sel)}
+.card{border:2px solid var(--sel);border-radius:8px;padding:12px 14px}
+.card.empty{border-color:var(--line);color:var(--mute)}
+.card h3{font:800 17px/1.2 Archivo,sans-serif;margin:0 0 2px}
+.card .ty{font-size:13px;color:var(--mute);margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+td:first-child,th:first-child{text-align:left;color:var(--mute);white-space:normal}
+td b{font-family:Archivo;font-size:15px}
+.mm{color:var(--mute);font-size:12px;margin-left:4px}
+.acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.ok{color:#1f8a4c;font-weight:700}.bad{color:#c0392b;font-weight:700}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line);max-height:none}.view{height:64vh}}
+</style>
+<main class="main">
+  <section class="view" id="view" aria-label="3D model of the south elevation">
+    <div class="status" id="status">Loading 3D engine…</div>
+    <div class="views" id="views">
+      <button data-v="front" aria-pressed="false">Front</button>
+      <button data-v="angle" aria-pressed="true">3/4 view</button>
+      <button data-v="side" aria-pressed="false">Side</button>
+      <button data-v="top" aria-pressed="false">Top</button>
+      <button data-v="x" aria-pressed="false">Strip X</button>
+    </div>
+    <div class="tip" id="tip"></div>
+    <div class="hint">Click any face to get its L × H</div>
+  </section>
+
+  <aside>
+    <h2>Selected element</h2>
+    <div class="card empty" id="card">Nothing selected yet. Click any surface: you get only the visible face you clicked, as L × H. Quick select shows every visible piece of an element.</div>
+
+    <h2>Show</h2>
+    <div class="tog" id="tog">
+      <button data-t="dims" aria-pressed="true">Dimension lines</button>
+      <button data-t="wins" aria-pressed="true">Window sizes</button>
+      <button data-t="x" aria-pressed="false">Highlight strip X</button>
+      <button data-t="glass" aria-pressed="true">Glass</button>
+    </div>
+    <div class="row"><label for="sun">Sun</label><input id="sun" type="range" min="0" max="100" value="36"><span id="sunv">10 am</span></div>
+
+    <h2>Quick select</h2>
+    <div class="quick" id="quick"></div>
+
+    <h2>Plaster takeoff (south face)</h2>
+    <p class="note" style="margin-top:0"><span class="sw" style="background:#40454c"></span>Dark grey = readymade bands, fixed by others, not plastered. Beige = wall to plaster. All areas use 1" = 0.083 ft.</p>
+    <table><tbody id="tot"></tbody></table>
+    <h2>Checked against the drawing</h2>
+    <table><thead><tr><th>Dimension</th><th>Drawing</th><th>Model</th><th></th></tr></thead><tbody id="chk"></tbody></table>
+    <p class="note">Widths, heights, levels and opening sizes come from the dimensioned elevation. The blocks are modelled flush with the main wall face, as the elevation shows them; only the frame projections (+4", +8", +12", +14" LVL notes) stand forward. Colours: wall beige, recessed window panels ivory, readymade bands dark grey, window frames bronze, glass blue, slats wood tone. Depths into the house (front to back) are not on this drawing and are drawn as plain massing.</p>
+  </aside>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+{
+const status=document.getElementById('status');
+// feet → feet-inches to the nearest 1/4"
+function fi(v){const neg=v<0;v=Math.abs(v);let ft=Math.floor(v+1e-9),q=Math.round((v-ft)*48);if(q>=48){ft++;q-=48;}
+  const inch=Math.floor(q/4),fr=['','¼','½','¾'][q%4];return (neg?'−':'')+(ft?ft+"'-":'')+inch+fr+'"';}
+const mm=v=>Math.round(v*304.8).toLocaleString()+' mm';
+// site rule: 1" = 0.083 ft. Round to the nearest ¼", then feet + inches × 0.083
+function dec(v){let ft=Math.floor(v+1e-9),q=Math.round((v-ft)*48);if(q>=48){ft++;q-=48;}return +(ft+q/4*0.083).toFixed(4);}
+const df=v=>dec(v).toFixed(3)+' ft';
+if(!window.THREE){status.textContent='The 3D engine could not load. Check your connection and reload.';}
+else{
+const view=document.getElementById('view'),card=document.getElementById('card'),tip=document.getElementById('tip');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=0.95;
+view.prepend(renderer.domElement);status.remove();
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(38,1,0.5,3000);
+const ctl=new THREE.OrbitControls(cam,renderer.domElement);
+ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.495;ctl.minDistance=4;ctl.maxDistance=480;
+
+// ---- sky, fog, environment ----
+function canvasTex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;}return t;}
+scene.background=canvasTex(4,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#5d93cf');gr.addColorStop(.5,'#a9cbe8');gr.addColorStop(1,'#e6ecee');g.fillStyle=gr;g.fillRect(0,0,w,h);});
+scene.fog=new THREE.Fog(0xdde6ec,240,900);
+if(THREE.RoomEnvironment){const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),0.04).texture;}
+scene.add(new THREE.HemisphereLight(0xdfeaff,0x9a8f80,0.35));
+const sun=new THREE.DirectionalLight(0xffe6c4,2.1);
+sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);
+Object.assign(sun.shadow.camera,{left:-75,right:75,top:70,bottom:-70,near:1,far:420});sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.02;
+scene.add(sun,sun.target);sun.target.position.set(40,10,-8);
+
+// ---- procedural textures (1 repeat = TS feet) ----
+function rnd(s){return()=>(s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0,((s^s>>>7)>>>0)/4294967296);}
+function speckle(base,amp,seed){return canvasTex(256,256,(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);const r=rnd(seed),d=g.getImageData(0,0,w,h),a=d.data;
+  for(let i=0;i<a.length;i+=4){const n=(r()-.5)*amp+(r()<.012?-amp*1.6:0);a[i]+=n;a[i+1]+=n;a[i+2]+=n;}g.putImageData(d,0,0);},true);}
+// sand-faced plaster: base colour, soft weathering blotches, fine grain
+function plasterTex(base,seed,blot=10,grain=12){return canvasTex(512,512,(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);const r=rnd(seed);
+  for(let i=0;i<70;i++){const x=r()*w,y=r()*h,rad=30+r()*110,gr=g.createRadialGradient(x,y,0,x,y,rad),c=r()<.5?'0,0,0':'255,250,235';
+    gr.addColorStop(0,`rgba(${c},${(r()*blot/255).toFixed(3)})`);gr.addColorStop(1,`rgba(${c},0)`);g.fillStyle=gr;g.fillRect(x-rad,y-rad,rad*2,rad*2);}
+  const d=g.getImageData(0,0,w,h),a=d.data;for(let i=0;i<a.length;i+=4){const n=(r()-.5)*grain+(r()<.01?-grain:0);a[i]+=n;a[i+1]+=n*0.97;a[i+2]+=n*0.9;}g.putImageData(d,0,0);},true);}
+function woodTex(base,dark,seed,vertical){return canvasTex(256,256,(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);const r=rnd(seed);
+  for(let i=0;i<90;i++){const p=r()*(vertical?w:h),t=0.5+r()*2.2;g.strokeStyle=`rgba(${dark},${(0.12+r()*0.25).toFixed(2)})`;g.lineWidth=t;g.beginPath();
+    for(let k=0;k<=16;k++){const q=k/16*(vertical?h:w),o=Math.sin(k*0.7+i)*2.5*r();vertical?g.lineTo(p+o,q):g.lineTo(q,p+o);}g.stroke();}},true);}
+const tPlaster=plasterTex('#e3c79a',7,14,12),tIvory=plasterTex('#f2e5c9',13,10,10),tFrame=plasterTex('#40454c',9,18,10);
+const tStone=canvasTex(256,256,(g,w,h)=>{const r=rnd(3);g.fillStyle='#3d3a37';g.fillRect(0,0,w,h);
+  for(let y=0;y<2;y++)for(let x=-1;x<3;x++){const v=88+r()*22|0;g.fillStyle=`rgb(${v},${v-3},${v-6})`;g.fillRect(x*w/3+(y?w/6:0)+3,y*h/2+3,w/3-6,h/2-6);}
+  const d=g.getImageData(0,0,w,h),a=d.data;for(let i=0;i<a.length;i+=4){const n=(r()-.5)*34;a[i]+=n;a[i+1]+=n;a[i+2]+=n;}g.putImageData(d,0,0);},true);
+const tPave=canvasTex(256,256,(g,w,h)=>{const r=rnd(5);g.fillStyle='#8e8a83';g.fillRect(0,0,w,h);
+  for(let y=0;y<4;y++)for(let x=-1;x<3;x++){const v=176+r()*24|0;g.fillStyle=`rgb(${v},${v-6},${v-14})`;g.fillRect(x*w/2+(y%2?w/4:0)+3,y*h/4+3,w/2-6,h/4-6);}
+  const d=g.getImageData(0,0,w,h),a=d.data;for(let i=0;i<a.length;i+=4){const n=(r()-.5)*16;a[i]+=n;a[i+1]+=n;a[i+2]+=n;}g.putImageData(d,0,0);},true);
+const tGrass=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#5f8a3a';g.fillRect(0,0,w,h);const r=rnd(11);for(let i=0;i<9000;i++){const v=r();g.fillStyle=v<.45?'rgba(40,70,25,.35)':v<.85?'rgba(140,175,80,.3)':'rgba(190,200,120,.25)';g.fillRect(r()*w,r()*h,2,3);}},true);
+const tTeak=woodTex('#8a5a32','60,32,14',21,false),tDoor=woodTex('#6b3f22','40,20,8',23,true);
+const M=(o)=>{for(const k of ['color','emissive'])if(o[k]!==undefined)o[k]=new THREE.Color(o[k]).convertSRGBToLinear();return new THREE.MeshStandardMaterial(Object.assign({roughness:.92,metalness:0},o));};
+const mat={
+  plaster:M({map:tPlaster,bumpMap:tPlaster,bumpScale:.02}),
+  frame:M({map:tFrame,bumpMap:tFrame,bumpScale:.012,roughness:.75}),
+  xband:M({map:tPlaster,bumpMap:tPlaster,bumpScale:.02}),
+  panel:M({map:tIvory,bumpMap:tIvory,bumpScale:.015}),
+  stone:M({map:tStone,roughness:.7,envMapIntensity:.4}),
+  groove:M({color:0x9c8463}),
+  dark:M({color:0x26292d,roughness:.35,metalness:.55,envMapIntensity:.6}),
+  glass:M({color:0x27577a,roughness:.04,metalness:.55,transparent:true,opacity:.95,envMapIntensity:1.1}),
+  door:M({map:tDoor,roughness:.55,envMapIntensity:.35}),
+  slat:M({map:tTeak,roughness:.6,envMapIntensity:.35}),
+  pave:M({map:tPave,roughness:.85}),grass:M({map:tGrass,roughness:1}),
+};
+const xHi=M({color:0xe2321f,roughness:.7});
+// world-scaled UVs so textures keep a constant size on every box
+function worldUV(geo,w,h,d,TS){const uv=geo.attributes.uv,f=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
+  for(let i=0;i<24;i++){const [a,b]=f[i>>2];uv.setXY(i,uv.getX(i)*a/TS,uv.getY(i)*b/TS);}uv.needsUpdate=true;}
+const TSK={plaster:7,frame:5,xband:7,panel:6,slat:4,door:6,stone:4,pave:3,grass:12};
+
+// All x = feet from the left outer edge, h = feet above plinth top, read from the drawing's own line positions.
+const P=1.25,TOP=34.41,CT=24.08,GT=13.74;                 // plinth 1'-3"; tall, centre, garage tops above plinth
+const Y=h=>P+h,H=Y(TOP),CH=Y(CT),GH=Y(GT);
+const picks=[],byName={},all=[];
+function el(name,type,x0,x1,y0,y1,z0,z1,kind,o={}){
+  const w=x1-x0,h=y1-y0,d=z1-z0,g=new THREE.BoxGeometry(w,h,d);
+  if(TSK[kind])worldUV(g,w,h,d,TSK[kind]);
+  const m=new THREE.Mesh(g,mat[kind]);m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);
+  m.castShadow=kind!=='glass';m.receiveShadow=true;
+  m.userData=Object.assign({name,type,x0,x1,y0,y1,z0,z1,kind},o);scene.add(m);all.push(m);
+  if(name){picks.push(m);byName[name]=m;}
+  return m;
+}
+const E=(name,type,x0,x1,h0,h1,z0,z1,kind,o)=>el(name,type,x0,x1,Y(h0),Y(h1),z0,z1,kind,o);
+// stepped frame: L/R = step edges (outer→inner), T = step tops, bottom = where the side bands start
+function stepped(tag,L,R,T,bot,botR){const zs=[0.42,0.33,0.25,0.17,0.08];
+  for(let k=0;k<L.length-1;k++){const n=k+1,z=zs[k]||0.08;
+    E(`${tag} – left band, step ${n}`,'Stepped frame band',L[k],L[k+1],bot,T[k],-0.02,z,'frame');
+    E(`${tag} – right band, step ${n}`,'Stepped frame band',R[k+1],R[k],botR??bot,T[k],-0.02,z,'frame');
+    E(`${tag} – top band, step ${n}`,'Stepped parapet band',L[k+1],R[k+1],T[k+1],T[k],-0.02,z,'frame');}}
+function ring(tag,type,o,i,z,kind='frame'){const [a,b,c,d]=o,[p,q,r,t]=i;
+  E(`${tag} – left jamb`,type,a,p,c,d,-0.02,z,kind);E(`${tag} – right jamb`,type,q,b,c,d,-0.02,z,kind);
+  E(`${tag} – sill band`,type,p,q,c,r,-0.02,z,kind);E(`${tag} – head band`,type,p,q,t,d,-0.02,z,kind);}
+// ---- ground ----
+const gg=new THREE.PlaneGeometry(900,900);gg.attributes.uv.array.forEach((v,i,a)=>a[i]=v*900/12);
+const ground=new THREE.Mesh(gg,mat.grass);ground.rotation.x=-Math.PI/2;ground.position.set(40,-0.02,0);ground.receiveShadow=true;scene.add(ground);
+el('','',-8,90,-0.02,0.03,0.45,16,'pave');
+el('Plinth band','Base / plinth (stone finish)',0,80.94,0,P,-40,0.45,'stone',{note:'Plinth 1\'-3" high. Not counted in the plaster area.'});
+
+// ---- TALL BLOCK (0 to 45'-6¾") ----
+E('','',0,45.56,0,TOP,-38,-0.02,'plaster');
+E('Strip X – outer band (1\'-2")','Corner strip X (X = 2\'-2")',0,1.16,0,TOP,-0.02,0.5,'xband',{x:true});
+E('Strip X – inner band (1\'-0")','Corner strip X (X = 2\'-2")',1.16,2.17,0,TOP,-0.02,0.42,'xband',{x:true});
+E('Corner parapet block','Parapet block (plastered)',1.16,2.92,TOP,34.74,-1,0.42,'plaster');
+stepped('Tall block frame',[2.17,2.33,2.49,2.66,2.83,3.09],[45.56,45.39,45.23,45.06,44.90,44.64],[34.41,33.91,33.74,33.58,33.41,33.25],0,CT);
+E('Tall block wall (left section)','Flat plastered wall',3.09,35.23,0,33.25,-0.02,0,'plaster');
+[[13.40,16.40],[34.47,36.23],[42.90,44.64]].forEach(([a,b],i)=>E(`Raised parapet block ${i+1}`,'Parapet block (plastered)',a,b,TOP,34.74,-1.2,0.3,'plaster'));
+E('Stair cabin on roof','Roof block (set back)',36.23,42.90,TOP,35.66,-12,-4,'plaster');
+const GR=[0.91,8.08,11.24,18.41,21.57,28.74];            // 1" grooves (bottom edges)
+GR.forEach((h,i)=>{const segs=[[3.09,16.51,'left wall'],[27.84,29.795,'beside tower'],[33.44,h>25?35.23:35.73,'beside narrow windows']];
+  if(h<20)segs.push([37.65,39.84,'centre block left'],[53.17,55.44,'centre block right'],[58.36,62.44,'centre side panel']);
+  segs.forEach(([a,b,w])=>E(`1" groove ${i+1} – ${w}`,'Groove line (1" = 0.083 ft)',a,b,h,h+1/12,0,0.012,'groove'));});
+// window tower
+E('Tower frame – left jamb (+12")','Tower frame band',16.51,17.67,0,31.08,-0.02,1,'frame');
+E('Tower frame – right jamb (+12")','Tower frame band',26.67,27.84,0,31.08,-0.02,1,'frame');
+E('Tower frame – head (+12")','Tower frame band',17.67,26.67,29.91,31.08,-0.02,1,'frame');
+E('Tower panel (+8")','Recessed panel',17.67,26.67,0,29.91,-0.02,0.67,'panel');
+E('Tower window column','Window column (+9")',18.17,26.17,0,28.82,-0.02,0.75,'panel');
+E('Tower cap slab (+14")','Projecting slab',16.17,28.17,31.08,31.41,-0.02,1.17,'frame');
+const wins=[];
+function win(name,x0,x1,h0,h1,z,panes,kind='glass'){
+  const g=E(name,kind==='door'?'Door opening':'Window opening',x0,x1,h0,h1,z-0.14,z+0.02,kind),y0=Y(h0),y1=Y(h1);
+  const f=0.17,a=[[x0,x1,y0,y0+f],[x0,x1,y1-f,y1],[x0,x0+f,y0,y1],[x1-f,x1,y0,y1]];
+  for(let i=1;i<panes;i++){const c=x0+(x1-x0)*i/panes;a.push([c-0.06,c+0.06,y0,y1]);}
+  for(const [p,q,r,s] of a){const m=el('','',p,q,r,s,z,z+0.1,'dark');m.userData.ref=g;picks.push(m);}
+  wins.push(g);return g;
+}
+['ground','first','second'].forEach((f,i)=>win(`Window W1 – ${f} floor`,18.17,26.17,[0.42,10.75,21.08][i],[6.83,17.16,27.49][i],0.8,3));
+// narrow windows: surround (+14), two 2" steps, glass
+const NB=[[0,9.00],[10.25,19.33],[20.58,29.57]],N1=[[0.58,8.49],[10.92,18.83],[21.12,29.16]],N2=[[0.75,8.33],[11.08,18.66],[21.29,28.99]],NG=[[0.91,8.16],[11.24,18.49],[21.445,28.82]];
+['bottom','middle','top'].forEach((s,i)=>{
+  ring(`Narrow window ${s} – surround (+14")`,'Window surround band',[29.795,33.44,...NB[i]],[30.30,32.94,...N1[i]],1.17);
+  ring(`Narrow window ${s} – step 1 (2")`,'Window frame step',[30.30,32.94,...N1[i]],[30.47,32.77,...N2[i]],1.0);
+  ring(`Narrow window ${s} – step 2 (2")`,'Window frame step',[30.47,32.77,...N2[i]],[30.63,32.60,...NG[i]],0.83);
+  win(`Window W2 – narrow, ${s}`,30.63,32.60,NG[i][0],NG[i][1],0.62,1);
+});
+// upper section above the centre block (35'-2¾" to 44'-7¾")
+E('Upper panel (9\'-0½" × 6\'-10")','Flat plastered panel',35.23,44.27,CT,30.91,-0.02,0,'plaster');
+E('Upper wall strip (4½")','Flat plastered wall',44.27,44.64,CT,30.91,-0.02,0,'plaster');
+E('Upper ledge band','Projecting ledge',35.23,44.64,30.91,31.31,-0.02,0.25,'frame');
+E('Upper wall above ledge','Flat plastered wall',35.23,44.64,31.31,33.25,-0.02,0,'plaster');
+E('Wall strip (6") left of pier','Flat plastered wall',35.23,35.73,0,24.41,-0.02,0,'plaster');
+E('Pier left of centre block (1\'-0")','Plastered pier',35.73,36.73,0,24.41,-0.02,0.08,'plaster');
+
+// ---- CENTRE BLOCK (36'-8¾" to 63'-4¼") ----
+E('','',36.73,63.35,0,CT,-20,-0.02,'plaster');
+stepped('Centre block frame',[36.73,36.98,37.14,37.31,37.48,37.65],[56.36,56.10,55.94,55.78,55.61,55.44],[24.08,23.83,23.66,23.50,23.33,23.16],0);
+E('Centre block wall (inside frame)','Flat plastered wall',37.65,55.44,0,23.16,-0.02,0,'plaster');
+E('Centre surround – left jamb (+12")','Window surround band',39.84,41.00,0,20.75,-0.02,1,'frame');
+E('Centre surround – right jamb (+12")','Window surround band',52.01,53.17,0,20.75,-0.02,1,'frame');
+E('Centre surround – head (+12")','Window surround band',41.00,52.01,19.25,20.75,-0.02,1,'frame');
+E('Centre panel (+8")','Recessed panel',41.00,52.01,0,19.25,-0.02,0.67,'panel');
+E('Centre cap (+14")','Projecting cap',39.67,53.34,20.75,21.08,-0.02,1.17,'frame');
+win('Window W3 – centre upper',41.67,51.34,10.92,16.98,0.72,3);
+win('Window W4 – centre lower (glazed)',41.67,51.34,0.91,7.99,0.72,3);
+[[35.73,37.72],[55.36,57.36],[60.69,62.44]].forEach(([a,b],i)=>E(`Centre parapet block ${i+1}`,'Parapet block (plastered)',a,b,CT,24.41,-1.5,0.3,'plaster'));
+E('Side pier (2\'-0")','Plastered pier',56.36,58.36,0,CT,-0.02,0,'plaster');
+E('Side wall panel (4\'-1")','Flat plastered wall',58.36,62.44,0,CT,-0.02,0,'plaster');
+E('Pier above garage (11")','Plastered pier',62.44,63.35,GT,CT,-0.02,0,'plaster');
+
+// ---- GARAGE BLOCK (62'-5¼" to 80'-11¼") ----
+E('','',62.44,80.94,0,GT,-16,-0.02,'plaster');
+stepped('Garage frame',[62.44,62.69,62.86,63.03,63.20,63.36],[79.77,79.53,79.36,79.19,79.02,78.86],[13.74,13.50,13.33,13.16,13.00,12.83],0);
+E('Garage reveal strip – left (3")','Flat plastered strip',63.36,63.61,0,12.83,-0.02,0,'plaster');
+E('Garage reveal strip – right (3")','Flat plastered strip',78.61,78.86,0,12.83,-0.02,0,'plaster');
+E('Garage panel (+4")','Recessed panel with door and glass',63.61,78.61,0,12.83,-0.02,0.33,'panel');
+[0,1,2,3,4].map(i=>{const a=9.42+i*(0.625+0.875/12);return [a,a+0.625];}).forEach(([a,b],i)=>E(`Slat ${5-i} (7½")`,'Horizontal slat (+4")',63.69,78.52,a,b,0.33,0.62,'slat',{note:'Counted as plaster in the takeoff. Deduct if timber or metal.'}));
+win('Window W5 – garage glass, left',64.27,67.27,0.42,8.16,0.45,1);
+win('Door D1 – main door',68.36,73.85,0.42,8.16,0.45,1,'door');
+win('Window W5 – garage glass, right',74.94,77.94,0.42,8.16,0.45,1);
+E('Garage end pier (1\'-2")','Plastered pier',79.77,80.94,0,GT,-0.02,0,'plaster');
+E('Garage parapet block','Parapet block (plastered)',78.86,80.35,GT,14.08,-1,0.42,'plaster');
+for(let s=0;s<3;s++)el(`Entrance step ${s+1}`,'Step (stone)',64.10,78.11,0,(P+0.08)*(3-s)/3,0.45+s*0.95,1.4+s*0.95,'stone');
+// ---- labels ----
+const labels=[];
+function label(text,pos,cls,grp){const d=document.createElement('div');d.className='lab '+(cls||'');d.textContent=text;view.appendChild(d);const l={d,p:new THREE.Vector3(...pos),grp};labels.push(l);return l;}
+// ---- dimension lines ----
+const dimMat=new THREE.LineBasicMaterial({color:0x1d2228,depthTest:false,transparent:true});
+const dimGroup=new THREE.Group();dimGroup.renderOrder=10;scene.add(dimGroup);
+const DZ=2.4;
+function chainH(y,segs){const v=[];const xs=new Set();
+  for(const [a,b,t] of segs){v.push(a,y,DZ,b,y,DZ);xs.add(a);xs.add(b);label(t||fi(b-a),[(a+b)/2,y+0.25,DZ],'','dims');}
+  for(const x of xs){v.push(x-0.35,y-0.35,DZ,x+0.35,y+0.35,DZ,x,y-0.9,DZ,x,y+0.6,DZ);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));const l=new THREE.LineSegments(g,dimMat);l.renderOrder=10;dimGroup.add(l);}
+function chainV(x,segs){const v=[];const ys=new Set();
+  for(const [a,b,t] of segs){v.push(x,a,DZ,x,b,DZ);ys.add(a);ys.add(b);label(t||fi(b-a),[x,(a+b)/2,DZ],'','dims');}
+  for(const y of ys){v.push(x-0.35,y-0.35,DZ,x+0.35,y+0.35,DZ,x-0.9,y,DZ,x+0.6,y,DZ);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));const l=new THREE.LineSegments(g,dimMat);l.renderOrder=10;dimGroup.add(l);}
+chainH(H+2.6,[[0,2.17,'2\'-2" (X)'],[2.17,14.65,'12\'-5¾"'],[14.65,35.23,'20\'-7"'],[35.23,45.56,'10\'-4"']]);
+chainH(H+6,[[0,80.94,'80\'-11¼" overall']]);
+chainH(CH+1.3,[[36.73,56.36,'19\'-7½"'],[56.36,62.44,'6\'-1"'],[62.44,63.35,'11"']]);
+chainH(GH+2.4,[[62.44,79.77,'17\'-4"'],[79.77,80.94,'1\'-2"']]);
+chainH(Y(31.9),[[16.17,28.17,'12\'-0"']]);
+chainH(Y(30.4),[[16.51,17.67,'1\'-2"'],[17.67,26.67,'9\'-0"'],[26.67,27.84,'1\'-2"'],[27.84,29.795,'1\'-11½"'],[29.795,33.44,'3\'-7¾"'],[33.44,35.73,'2\'-3½"']]);
+chainH(Y(5.0),[[3.09,16.51,'13\'-5"']]);
+chainH(Y(21.6),[[39.67,53.34,'13\'-8"']]);
+chainH(Y(12.4),[[37.65,39.84,'2\'-2¼"'],[41.00,52.01,'11\'-0"'],[53.17,55.44,'2\'-3¼"'],[58.36,62.44,'4\'-1"']]);
+chainH(Y(13.2),[[63.61,78.61,'15\'-0"']]);
+chainV(-2.6,[[0,P,'1\'-3"'],[P,Y(10.75),'10\'-9"'],[Y(10.75),Y(21.08),'10\'-4"'],[Y(21.08),H,'13\'-4"']]);
+chainV(-6.2,[[0,H,'35\'-8"']]);
+chainV(15.4,[[Y(21.08),Y(29.91),'8\'-10"'],[Y(29.91),Y(31.08),'1\'-2"']]);
+chainV(46.6,[[CH,Y(30.91),'6\'-10"']]);
+chainV(57.4,[[P,Y(10.75),'10\'-9"'],[Y(10.75),CH,'13\'-4"']]);
+chainV(70.5,[[Y(9.42),Y(12.83),'3\'-5"'],[Y(8.16),Y(9.42),'1\'-3"']]);
+chainV(82.4,[[0,P,'1\'-3"'],[Y(0.08),GH,'13\'-8"']]);
+for(const w of wins){const u=w.userData,off=u.kind==='door'?1.8:u.x0>64?-1.8:0;label(`${fi(u.x1-u.x0)} × ${fi(u.y1-u.y0)}`,[(u.x0+u.x1)/2,(u.y0+u.y1)/2+off,u.z1+0.3],'w','wins');}
+
+// ---- visible face pieces: each element's front face minus everything standing in front of it ----
+function piecesOf(E,noBands){
+  const u=E.userData,cov=[];
+  for(const M of all){if(M===E)continue;const v=M.userData;if(noBands&&v.kind==='frame')continue;
+    if(!(v.z1>u.z1+1e-4||(Math.abs(v.z1-u.z1)<=1e-4&&M.id>E.id)))continue;
+    const a=Math.max(u.x0,v.x0),b=Math.min(u.x1,v.x1),c=Math.max(u.y0,v.y0),d=Math.min(u.y1,v.y1);
+    if(b-a>1e-3&&d-c>1e-3)cov.push([a,b,c,d]);}
+  const uq=arr=>[...new Set(arr.map(v=>Math.round(v*1e4)/1e4))].sort((p,q)=>p-q);
+  const xs=uq([u.x0,u.x1,...cov.flatMap(r=>[r[0],r[1]])]),ys=uq([u.y0,u.y1,...cov.flatMap(r=>[r[2],r[3]])]);
+  const free=(x,y)=>!cov.some(r=>x>r[0]&&x<r[1]&&y>r[2]&&y<r[3]);
+  let open=[];const out=[];
+  for(let j=0;j<ys.length-1;j++){const y=(ys[j]+ys[j+1])/2,spans=[];
+    for(let i=0;i<xs.length-1;i++){if(!free((xs[i]+xs[i+1])/2,y))continue;const l=spans[spans.length-1];if(l&&Math.abs(l[1]-xs[i])<1e-6)l[1]=xs[i+1];else spans.push([xs[i],xs[i+1]]);}
+    const next=[];
+    for(const sp of spans){const o=open.find(r=>Math.abs(r[0]-sp[0])<1e-6&&Math.abs(r[1]-sp[1])<1e-6);if(o){o[3]=ys[j+1];next.push(o);}else next.push([sp[0],sp[1],ys[j],ys[j+1]]);}
+    for(const o of open)if(!next.includes(o))out.push(o);open=next;}
+  out.push(...open);
+  return out.filter(r=>r[1]-r[0]>0.02&&r[3]-r[2]>0.02).sort((p,q)=>q[2]-p[2]||p[0]-q[0]);
+}
+for(const m of picks){const k=m.userData.kind;m.userData.pieces=(k==='glass'||k==='door')?[[m.userData.x0,m.userData.x1,m.userData.y0,m.userData.y1]]:piecesOf(m);}
+// ---- takeoff from the model (1" = 0.083 ft) ----
+const pa=ps=>ps.reduce((s,r)=>s+dec(r[1]-r[0])*dec(r[3]-r[2]),0);
+const WALL=['plaster','panel','xband','groove'];
+const T={wall:0,behind:0,band:0,open:0,slat:0};
+for(const m of picks){const u=m.userData;if(u.y1<=P+1e-3)continue;
+  if(WALL.includes(u.kind)){const v=pa(u.pieces);T.wall+=v;if(u.kind!=='groove')T.behind+=pa(piecesOf(m,true))-v;}
+  else if(u.kind==='frame')T.band+=pa(u.pieces);
+  else if(u.kind==='slat')T.slat+=pa(u.pieces);
+  else if(u.kind==='glass'||u.kind==='door')T.open+=pa(u.pieces);}
+const f2=v=>v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+document.getElementById('tot').innerHTML=[
+  ['Plaster: visible wall (bands and openings excluded)',T.wall,1],
+  ['Wall hidden behind readymade bands',T.behind],
+  ['Plaster if wall behind bands is also done',T.wall+T.behind],
+  ['Readymade bands (front faces, not plaster)',T.band],
+  ['Horizontal slats on garage (not plaster)',T.slat],
+  ['Windows and doors',T.open],
+  ['Whole facade above plinth',T.wall+T.band+T.slat+T.open]].map(([k,v,b])=>`<tr><td>${b?'<b>'+k+'</b>':k}</td><td>${b?'<b>':''}${f2(v)} sq ft${b?'</b>':''}<span class="mm">${f2(v*0.092903)} sq m</span></td></tr>`).join('');
+document.getElementById('hdrNet').firstChild.textContent=f2(T.wall);
+// ---- drawing check: every dimension written on the elevation vs the model ----
+function pf(t){const m=t.match(/(?:(\d+)')?-?(?:(\d+))?([¼½¾])?"?/);const fr={'¼':.25,'½':.5,'¾':.75}[m[3]]||0;return (+m[1]||0)+((+m[2]||0)+fr)/12;}
+const CK=[['Strip X','2\'-2"',2.17],['Strip X outer band','1\'-2"',1.16],['Corner frame band','11"',3.09-2.17],['Frame to tower','13\'-5"',16.51-3.09],
+ ['Chain 1','12\'-5¾"',14.65-2.17],['Chain 2','20\'-7"',35.23-14.65],['Chain 3','10\'-4"',45.56-35.23],
+ ['Tower cap slab','12\'-0"',28.17-16.17],['Tower jamb','1\'-2"',17.67-16.51],['Tower panel','9\'-0"',26.67-17.67],['Tower panel top above 2nd floor','8\'-10"',29.91-21.08],['Tower head','1\'-2"',31.08-29.91],['Tower slab','4"',31.41-31.08],
+ ['W1 width','8\'-0"',26.17-18.17],['W1 height','6\'-5"',6.83-0.42],
+ ['Tower to narrow window','1\'-11½"',29.795-27.84],['Narrow surround','3\'-7¾"',33.44-29.795],['W2 glass width','1\'-11¾"',32.60-30.63],
+ ['Narrow frame (lower two)','7\'-11"',8.49-0.58],['Narrow frame (top)','8\'-0½"',29.16-21.12],['W2 glass (lower two)','7\'-3"',8.16-0.91],['W2 glass (top)','7\'-4½"',28.82-21.445],
+ ['Narrow window to pier','2\'-3½"',35.73-33.44],['Upper panel width','9\'-0½"',44.27-35.23],['Upper panel height','6\'-10"',30.91-24.08],
+ ['Plinth','1\'-3"',P],['Ground to first floor','12\'-0"',P+10.75],['First to second floor','10\'-4"',21.08-10.75],['Second floor to top','13\'-4"',34.41-21.08],['Ground to parapet','35\'-8"',P+34.41],
+ ['Centre block width','19\'-7½"',56.36-36.73],['Centre block above 1st floor','13\'-4"',24.08-10.75],['Centre frame to surround (L)','2\'-2¼"',39.84-37.65],['Centre surround to frame (R)','2\'-3¼"',55.44-53.17],
+ ['Centre cap','13\'-8"',53.34-39.67],['Centre cap thickness','4"',21.08-20.75],['Centre panel','11\'-0"',52.01-41.00],['W3 / W4 width','9\'-8"',51.34-41.67],['W3 height','6\'-0¾"',16.98-10.92],['W4 height','7\'-1"',7.99-0.91],
+ ['Side wall','6\'-1"',62.44-56.36],['Side panel','4\'-1"',62.44-58.36],['Pier above garage','11"',63.35-62.44],
+ ['Garage width','17\'-4"',79.77-62.44],['Garage height','13\'-8"',13.74-0.08],['Garage panel','15\'-0"',78.61-63.61],['Panel edge to glass','6"',64.10-63.61],['W5 glass','3\'-0"',67.27-64.27],['Glass to door','1\'-1"',68.36-67.27],
+ ['Door D1 width','5\'-6"',73.85-68.36],['Door to glass','1\'-1"',74.94-73.85],['W5 glass (right)','3\'-0"',77.94-74.94],['Glass to panel edge','6"',78.61-78.11],['Glass and door height','7\'-9"',8.16-0.42],['Door frame height','8\'-1"',8.16-0.08],
+ ['Slat zone','3\'-5"',12.83-9.42],['Band below slats','1\'-3"',9.42-8.16],['Slat','7½"',0.625]];
+let okN=0;
+document.getElementById('chk').innerHTML=CK.map(([k,t,v])=>{const d=Math.abs(pf(t)-v)*12,ok=d<=0.13;if(ok)okN++;return `<tr><td>${k}</td><td>${t}</td><td>${fi(v)}</td><td class="${ok?'ok':'bad'}">${ok?'✓':(d.toFixed(2)+'"')}</td></tr>`;}).join('')+`<tr><td><b>Matched</b></td><td></td><td></td><td class="ok">${okN}/${CK.length}</td></tr>`;
+
+
+// ---- selection highlight ----
+const hiGroup=new THREE.Group();scene.add(hiGroup);
+const hiFill=new THREE.MeshBasicMaterial({color:0xff5a1f,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide});
+const hiLine=new THREE.LineBasicMaterial({color:0xff5a1f,depthTest:false});
+function hiClear(){while(hiGroup.children.length){const c=hiGroup.children.pop();c.geometry.dispose();}}
+function hiRect(cx,cy,cz,sx,sy,sz){const g=new THREE.BoxGeometry(sx,sy,sz),f=new THREE.Mesh(g,hiFill),e=new THREE.LineSegments(new THREE.EdgesGeometry(g),hiLine);
+  f.position.set(cx,cy,cz);e.position.set(cx,cy,cz);e.renderOrder=12;hiGroup.add(f,e);}
+function hiFront(r,z){hiRect((r[0]+r[1])/2,(r[2]+r[3])/2,z+0.015,r[1]-r[0],r[3]-r[2],0.02);}
+
+// face = {el, kind:'front'|'side'|'top', r:[a,b,c,d], idx}
+function faceAt(h){
+  if(!h)return null;let o=h.object;if(o.userData.ref)o=o.userData.ref;const u=o.userData;if(!u.name)return null;
+  const n=h.face.normal,p=h.point;
+  if(Math.abs(n.x)>0.5)return {el:o,kind:'side',x:n.x>0?u.x1:u.x0,r:[u.z0,u.z1,u.y0,u.y1]};
+  if(Math.abs(n.y)>0.5)return {el:o,kind:n.y>0?'top':'bottom',y:n.y>0?u.y1:u.y0,r:[u.x0,u.x1,u.z0,u.z1]};
+  const ps=u.pieces;let i=ps.findIndex(r=>p.x>=r[0]-1e-3&&p.x<=r[1]+1e-3&&p.y>=r[2]-1e-3&&p.y<=r[3]+1e-3);
+  if(i<0)i=0;return {el:o,kind:'front',r:ps[i]||[u.x0,u.x1,u.y0,u.y1],idx:i};
+}
+const r2=(k,v,m2)=>`<tr><td>${k}</td><td><b>${v}</b>${m2?`<span class="mm">${m2}</span>`:''}</td></tr>`;
+let lastTxt='';
+function cardShell(title,sub,rows,note,zoom){
+  card.className='card';
+  card.innerHTML=`<h3></h3><div class="ty"></div><table><tbody>${rows}</tbody></table>${note?'<p class="note"></p>':''}
+  <div class="acts"><button class="act" id="zoomSel">Zoom to it</button><button class="act" id="copySel">Copy sizes</button><button class="act" id="clrSel">Clear</button></div>`;
+  card.querySelector('h3').textContent=title;card.querySelector('.ty').textContent=sub;if(note)card.querySelector('.note').textContent=note;
+  card.querySelector('#copySel').onclick=e=>{navigator.clipboard?.writeText(lastTxt).then(()=>e.target.textContent='Copied',()=>e.target.textContent='Copy blocked');};
+  card.querySelector('#clrSel').onclick=()=>{hiClear();card.className='card empty';card.textContent='Nothing selected. Click any face on the model.';};
+  card.querySelector('#zoomSel').onclick=zoom;
+  card.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function zoomTo(cx,cy,cz,w,h){V.sel=[[-0.25,0.12,1],[cx,cy,cz],Math.max(w,4)*1.8,Math.max(h,4)*1.5];go('sel');}
+function selectFace(f){
+  hiClear();if(!f)return;const u=f.el.userData,[a,b,c,d]=f.r,L=b-a,Hh=d-c,area=f.kind==='front'||f.kind==='side'?dec(L)*dec(Hh):dec(L)*dec(d-c),assumed=(u.z1-u.z0)>3,band=u.kind==='frame';
+  let title=u.name,sub,rows='',note=u.note||'';
+  if(f.kind==='front'){
+    hiFront(f.r,u.z1);
+    const n=u.pieces.length,tot=u.pieces.reduce((s,r)=>s+dec(r[1]-r[0])*dec(r[3]-r[2]),0);
+    sub=(u.kind==='glass'||u.kind==='door')?u.type+' (clear opening size)':(n>1?`Front face – visible piece ${f.idx+1} of ${n}`:'Front face – visible part');
+    rows=(band?r2('Status','Readymade band – not plaster'):'')+r2('Length (L)',fi(L)+' = '+df(L),mm(L))+r2('Height (H)',fi(Hh)+' = '+df(Hh),mm(Hh))+r2('L × H',`${dec(L).toFixed(3)} × ${dec(Hh).toFixed(3)} = ${area.toFixed(2)} sq ft`,(area*0.092903).toFixed(2)+' sq m')
+      +r2('From left edge',`${fi(a)} to ${fi(b)}`)+r2('Levels above ground',`${fi(c)} to ${fi(d)}`)
+      +(u.kind==='glass'||u.kind==='door'?'':r2('Surface stands',u.z1>0.005?fi(u.z1)+' forward of wall':'on main wall face'))
+      +(n>1?r2(`All ${n} visible pieces`,tot.toFixed(2)+' sq ft'):'');
+    lastTxt=`${u.name}${n>1?` (piece ${f.idx+1} of ${n})`:''}: L ${fi(L)} × H ${fi(Hh)} = ${area.toFixed(2)} sq ft; ${fi(a)} to ${fi(b)} from left edge; levels ${fi(c)} to ${fi(d)}`;
+    zoomFn=()=>zoomTo((a+b)/2,(c+d)/2,u.z1,L,Hh);
+  }else if(f.kind==='side'){
+    hiRect(f.x+(f.x===u.x1?0.015:-0.015),(c+d)/2,(a+b)/2,0.02,Hh,L);
+    sub='Side face (return)';
+    rows=(band?r2('Status','Readymade band – not plaster'):'')+r2('Depth (L)',fi(L)+' = '+df(L)+(assumed?' (assumed)':''),mm(L))+r2('Height (H)',fi(Hh)+' = '+df(Hh),mm(Hh))+r2('L × H',`${dec(L).toFixed(3)} × ${dec(Hh).toFixed(3)} = ${area.toFixed(2)} sq ft`,(area*0.092903).toFixed(2)+' sq m')
+      +r2('At',fi(f.x)+' from left edge')+r2('Levels above ground',`${fi(c)} to ${fi(d)}`);
+    if(assumed)note='Depth into the house is not on the elevation; this side face uses the assumed massing depth.';
+    lastTxt=`${u.name} side face: ${fi(L)} × ${fi(Hh)} = ${area.toFixed(2)} sq ft`;
+    zoomFn=()=>zoomTo(f.x,(c+d)/2,(a+b)/2,L,Hh);
+  }else{
+    hiRect((a+b)/2,f.y+(f.kind==='top'?0.015:-0.015),(c+d)/2,L,0.02,d-c);
+    sub=f.kind==='top'?'Top face':'Underside (soffit)';
+    rows=(band?r2('Status','Readymade band – not plaster'):'')+r2('Length (L)',fi(L)+' = '+df(L),mm(L))+r2('Depth (W)',fi(d-c)+' = '+df(d-c)+(assumed?' (assumed)':''),mm(d-c))+r2('L × W',`${dec(L).toFixed(3)} × ${dec(d-c).toFixed(3)} = ${area.toFixed(2)} sq ft`,(area*0.092903).toFixed(2)+' sq m')
+      +r2('From left edge',`${fi(a)} to ${fi(b)}`)+r2('Level',fi(f.y)+' above ground');
+    lastTxt=`${u.name} ${sub.toLowerCase()}: ${fi(L)} × ${fi(d-c)} = ${area.toFixed(2)} sq ft`;
+    zoomFn=()=>zoomTo((a+b)/2,f.y,(c+d)/2,L,6);
+  }
+  cardShell(title,sub,rows,note,()=>zoomFn());
+}
+let zoomFn=null;
+function selectElement(m){
+  hiClear();const u=m.userData,ps=u.pieces;ps.forEach(r=>hiFront(r,u.z1));
+  const tot=ps.reduce((s,r)=>s+dec(r[1]-r[0])*dec(r[3]-r[2]),0);
+  const rows=ps.map((r,i)=>r2(`Piece ${i+1}`,`${fi(r[1]-r[0])} × ${fi(r[3]-r[2])}`,(dec(r[1]-r[0])*dec(r[3]-r[2])).toFixed(2)+' sq ft')).join('')+r2('Total visible face',tot.toFixed(2)+' sq ft',(tot*0.092903).toFixed(2)+' sq m');
+  lastTxt=`${u.name}: `+ps.map((r,i)=>`piece ${i+1} ${fi(r[1]-r[0])} × ${fi(r[3]-r[2])}`).join('; ')+`; total ${tot.toFixed(2)} sq ft`;
+  cardShell(u.name,`${ps.length} visible front face piece${ps.length>1?'s':''} (L × H, top to bottom)`,rows,u.note,()=>zoomTo((u.x0+u.x1)/2,(u.y0+u.y1)/2,u.z1,u.x1-u.x0,u.y1-u.y0));
+}
+const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
+function hit(e){const r=renderer.domElement.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(mv,cam);return faceAt(ray.intersectObjects(all.filter(m=>m.visible),false)[0]);}
+let down=null,hovT=0;
+renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;selectFace(hit(e));});
+renderer.domElement.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType!=='mouse'){tip.style.display='none';return;}
+  const now=performance.now();if(now-hovT<60)return;hovT=now;const f=hit(e);
+  renderer.domElement.classList.toggle('hov',!!f);
+  if(f){const r=view.getBoundingClientRect(),[a,b,c,d]=f.r;tip.textContent=`${f.el.userData.name} · ${fi(b-a)} × ${fi(d-c)}`;tip.style.display='block';
+    tip.style.transform=`translate(${Math.min(e.clientX-r.left+14,r.width-tip.offsetWidth-6)}px,${e.clientY-r.top+16}px)`;}else tip.style.display='none';});
+renderer.domElement.addEventListener('pointerleave',()=>tip.style.display='none');
+// quick select
+const Q=['Strip X – outer band (1\'-2")','Strip X – inner band (1\'-0")','Tall block wall (left section)','Upper panel (9\'-0½" × 6\'-10")','Upper wall above ledge','Tower panel (+8")','Tower window column','Pier left of centre block (1\'-0")','Centre block wall (inside frame)','Centre panel (+8")','Side pier (2\'-0")','Side wall panel (4\'-1")','Garage panel (+4")','Garage end pier (1\'-2")','Plinth band'];
+const qd=document.getElementById('quick');qd.innerHTML=Q.map((n,i)=>`<button data-i="${i}"></button>`).join('');
+qd.querySelectorAll('button').forEach(b=>b.textContent=Q[+b.dataset.i]);
+qd.addEventListener('click',e=>{const b=e.target.closest('button');if(b)selectElement(byName[Q[+b.dataset.i]]);});
+
+// ---- toggles ----
+const st={dims:true,wins:true,x:false,glass:true};
+function apply(){dimGroup.visible=st.dims;
+  for(const m of picks){const u=m.userData;if(u.x)m.material=st.x?xHi:mat.xband;if(u.kind==='glass')m.visible=st.glass;}
+  for(const l of labels)l.d.style.display=st[l.grp]?'':'none';}
+document.getElementById('tog').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[b.dataset.t]=!st[b.dataset.t];b.setAttribute('aria-pressed',st[b.dataset.t]);apply();});
+apply();
+// ---- sun ----
+const sunI=document.getElementById('sun'),sunV=document.getElementById('sunv');
+function setSun(){const t=sunI.value/100,hr=6+t*12,az=(-0.5+t)*Math.PI*0.9,el=Math.sin(t*Math.PI)*1.0+0.15;
+  sun.position.set(40+Math.sin(az)*160,Math.sin(el)*160,Math.cos(az)*160);sun.intensity=0.45+1.0*Math.sin(t*Math.PI);
+  const hh=Math.floor(hr),m=Math.round((hr-hh)*4)%4*15;sunV.textContent=((hh+11)%12+1)+(m?':'+m:'')+(hh<12?' am':' pm');}
+sunI.addEventListener('input',setSun);setSun();
+// ---- views (direction, target, width and height to fit) ----
+const V={front:[[0,0.05,1],[40.4,19,0],92,44],angle:[[-0.62,0.3,0.72],[40,16,0],94,46],side:[[0.86,0.16,0.48],[56,14,-6],72,42],top:[[0,1,0.2],[40.4,0,-8],96,60],x:[[-0.55,0.12,0.82],[2,30,0],14,20]};
+function fit(k){const [d,t,w,h]=V[k],vf=cam.fov*Math.PI/360,hf=Math.atan(Math.tan(vf)*cam.aspect);
+  const dist=Math.max(h/2/Math.tan(vf),w/2/Math.tan(hf))*1.06+4,n=new THREE.Vector3(...d).normalize();
+  return [new THREE.Vector3(...t).addScaledVector(n,dist),new THREE.Vector3(...t)];}
+let fly=null;
+function go(k,inst){const [p1,t1]=fit(k);fly={p0:cam.position.clone(),t0:ctl.target.clone(),p1,t1,s:performance.now(),d:inst||matchMedia('(prefers-reduced-motion:reduce)').matches?0:900};
+  document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===k));}
+document.getElementById('views').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v);});
+// ---- loop ----
+const v3=new THREE.Vector3();
+function size(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+const ro=new ResizeObserver(size);ro.observe(view);size();go('angle',true);
+function tick(now){
+  if(fly){const k=fly.d?Math.min(1,(now-fly.s)/fly.d):1,e=k<.5?2*k*k:1-((-2*k+2)**2)/2;
+    cam.position.lerpVectors(fly.p0,fly.p1,e);ctl.target.lerpVectors(fly.t0,fly.t1,e);if(k>=1)fly=null;}
+  ctl.update();renderer.render(scene,cam);
+  const w=view.clientWidth,h=view.clientHeight,dist=cam.position.distanceTo(ctl.target);
+  for(const l of labels){if(!st[l.grp])continue;v3.copy(l.p).project(cam);const vis=v3.z<1&&Math.abs(v3.x)<1.05&&Math.abs(v3.y)<1.05&&!(l.grp==='wins'&&dist>170);
+    l.d.style.visibility=vis?'visible':'hidden';if(vis)l.d.style.transform=`translate(${(v3.x+1)/2*w}px,${(1-v3.y)/2*h}px) translate(-50%,-50%)`;}
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+}
+}
+</script>
+</body>
+</html>
