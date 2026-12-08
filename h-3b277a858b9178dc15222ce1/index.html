@@ -40,7 +40,8 @@ button{font:inherit;color:inherit}
   <div class="big">
     <div>80'-11¼"<small>overall width</small></div>
     <div>35'-8"<small>ground to parapet</small></div>
-    <div id="hdrNet">…<small>wall plaster sq ft</small></div>
+    <div id="hdrNet">…<small>plaster sq ft</small></div>
+    <div id="hdrR">…<small>plaster rft (strips + edges)</small></div>
   </div>
 </header>
 
@@ -115,7 +116,7 @@ td b{font-family:Archivo;font-size:15px}
     <div class="quick" id="quick"></div>
 
     <h2>Plaster takeoff (sq ft)</h2>
-    <p class="note" style="margin-top:0"><span class="sw" style="background:#40454c"></span>Charcoal = readymade border frames (tall block, centre block, garage), not plastered. <span class="sw" style="background:#a9733f"></span>Terracotta = site-made bands around windows, plastered. Beige / ivory = walls and panels, plastered. <span class="sw" style="background:#5b4636"></span>Brown = jaali screens. All areas use 1" = 0.083 ft.</p>
+    <p class="note" style="margin-top:0"><span class="sw" style="background:#40454c"></span>Charcoal = readymade border frames (tall block, centre block, garage), not plastered. <span class="sw" style="background:#a9733f"></span>Terracotta = site-made bands around windows, plastered. Beige / ivory = walls and panels, plastered. <span class="sw" style="background:#5b4636"></span>Brown = jaali screens. All sizes use 1" = 0.083 ft. Pieces narrower than 12" are measured in running feet (longest side). Window edges: W × 3 × 2 + H × 3 × 2 rft; door edges (no bottom): W × 3 × 1 + H × 3 × 2 rft.</p>
     <table><tbody id="tot"></tbody></table>
     <h2>Checked against the drawing</h2>
     <table><thead><tr><th>Dimension</th><th>Drawing</th><th>Model</th><th></th></tr></thead><tbody id="chk"></tbody></table>
@@ -532,19 +533,33 @@ for(const m of all){const u=m.userData;if(u.kind!=='frame')continue;
 for(const m of picks){const k=m.userData.kind;m.userData.pieces=(k==='glass'||k==='door')?[[...HR(m.userData),m.userData.y0,m.userData.y1]]:piecesOf(m);}
 // ---- takeoff from the model (1" = 0.083 ft) ----
 const pa=ps=>ps.reduce((s,r)=>s+dec(r[1]-r[0])*dec(r[3]-r[2]),0);
+// Rule 1: a piece narrower than 12" is measured by its longest side in running feet (rft), not sq ft.
+const THIN=r=>Math.min(r[1]-r[0],r[3]-r[2])<0.995;
+const pv=r=>THIN(r)?{rft:Math.max(dec(r[1]-r[0]),dec(r[3]-r[2])),sq:0}:{rft:0,sq:dec(r[1]-r[0])*dec(r[3]-r[2])};
+const psq=ps=>ps.reduce((s,r)=>s+pv(r).sq,0),prf=ps=>ps.reduce((s,r)=>s+pv(r).rft,0);
+// Rule 2: window / door edges are plastered on 3 surfaces (inner, reveal, outer).
+// Window: W × 3 × 2 nos + H × 3 × 2 nos.  Door (no bottom): W × 3 × 1 no + H × 3 × 2 nos.
+const ISDOOR=u=>u.kind==='door'||/door/i.test(u.name)||u.y0<=P+0.05;
+function edgeRft(u){const [a,b]=HR(u),W=dec(b-a),Hh=dec(u.y1-u.y0),d=ISDOOR(u);return {W,H:Hh,door:d,top:W*3*(d?1:2),sides:Hh*3*2,tot:W*3*(d?1:2)+Hh*3*2};}
 const WALL=['plaster','panel','xband','groove','sband'];
-const z5=()=>({wall:0,behind:0,band:0,open:0,slat:0,sband:0,jaali:0}),TT={S:z5(),N:z5(),W:z5()};
+const z5=()=>({wall:0,wallR:0,sband:0,sbandR:0,behind:0,band:0,bandR:0,open:0,edge:0,nw:0,nd:0,slat:0,slatR:0,jaali:0,whole:0}),TT={S:z5(),N:z5(),W:z5()};
 for(const m of picks){const u=m.userData;if(u.y1<=P+1e-3)continue;const T=TT[u.face||'S'];
-  if(WALL.includes(u.kind)){const v=pa(u.pieces);T.wall+=v;if(u.kind==='sband')T.sband+=v;if(u.kind!=='groove')T.behind+=pa(piecesOf(m,true))-v;}
-  else if(u.kind==='frame')T.band+=pa(u.pieces);
-  else if(u.kind==='slat')T.slat+=pa(u.pieces);
+  if([...WALL,'frame','slat','jaali','glass','door'].includes(u.kind))T.whole+=pa(u.pieces);
+  if(WALL.includes(u.kind)){T.wall+=psq(u.pieces);T.wallR+=prf(u.pieces);if(u.kind==='sband'){T.sband+=psq(u.pieces);T.sbandR+=prf(u.pieces);}}
+  else if(u.kind==='frame'){T.band+=psq(u.pieces);T.bandR+=prf(u.pieces);}
+  else if(u.kind==='slat'){T.slat+=psq(u.pieces);T.slatR+=prf(u.pieces);}
   else if(u.kind==='jaali')T.jaali+=pa(u.pieces);
-  else if(u.kind==='glass'||u.kind==='door')T.open+=pa(u.pieces);}
+  else if(u.kind==='glass'||u.kind==='door'){T.open+=pa(u.pieces);const e=edgeRft(u);T.edge+=e.tot;if(e.door)T.nd++;else T.nw++;}}
 const f2=v=>v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
-const rowsT=[['Plaster: walls + site-made bands (readymade frames and openings excluded)','wall',1],['… of which site-made bands around windows','sband'],['Wall hidden behind readymade frames','behind'],['Plaster if wall behind readymade frames is also done',t=>t.wall+t.behind],['Readymade border frames (not plaster)','band'],['Jaali screens (not plaster)','jaali'],['Horizontal slats on garage (not plaster)','slat'],['Windows and doors','open'],['Whole facade above plinth',t=>t.wall+t.band+t.jaali+t.slat+t.open]];
+const rowsT=[['<b>PLASTER – area (pieces 12" and wider), sq ft</b>','wall',1],['… of which site-made bands 12"+ wide, sq ft','sband'],
+ ['<b>PLASTER – strips under 12" wide, rft</b>','wallR',1],['… of which site-made bands (caps, sills, steps), rft','sbandR'],
+ ['<b>PLASTER – window & door edges (× 3 surfaces), rft</b>','edge',1],['… openings counted (windows + doors)',t=>t.nw+t.nd],
+ ['Readymade border frames 12"+ wide, sq ft (not plaster)','band'],['Readymade border frames under 12", rft (not plaster)','bandR'],
+ ['Jaali screens, sq ft (not plaster)','jaali'],['Garage slats (7½"), rft (not plaster)','slatR'],['Windows and doors, sq ft (opening area)','open'],
+ ['Check: whole facade above plinth, sq ft (all pieces as area)','whole']];
 const gv=(t,k)=>typeof k==='function'?k(t):t[k];
-document.getElementById('tot').innerHTML=`<tr><th>Item</th><th>South</th><th>North</th><th>West</th><th>Total</th></tr>`+rowsT.map(([k,f,b])=>{const vs=gv(TT.S,f),vn=gv(TT.N,f),vw=gv(TT.W,f);const w=x=>b?`<b>${f2(x)}</b>`:f2(x);return `<tr><td>${b?'<b>'+k+'</b>':k}</td><td>${w(vs)}</td><td>${w(vn)}</td><td>${w(vw)}</td><td>${w(vs+vn+vw)}</td></tr>`;}).join('')+`<tr><td>All three faces, visible wall plaster</td><td colspan="4"><b>${f2((TT.S.wall+TT.N.wall+TT.W.wall)*0.092903)} sq m</b></td></tr>`;
-document.getElementById('hdrNet').firstChild.textContent=f2(TT.S.wall+TT.N.wall+TT.W.wall);
+document.getElementById('tot').innerHTML=`<tr><th>Item</th><th>South</th><th>North</th><th>West</th><th>Total</th></tr>`+rowsT.map(([k,f,b])=>{const vs=gv(TT.S,f),vn=gv(TT.N,f),vw=gv(TT.W,f);const w=x=>b?`<b>${f2(x)}</b>`:f2(x);return `<tr><td>${k}</td><td>${w(vs)}</td><td>${w(vn)}</td><td>${w(vw)}</td><td>${w(vs+vn+vw)}</td></tr>`;}).join('')+`<tr><td>Plaster area in sq m (three faces)</td><td colspan="4"><b>${f2((TT.S.wall+TT.N.wall+TT.W.wall)*0.092903)} sq m</b></td></tr>`;
+document.getElementById('hdrNet').firstChild.textContent=f2(TT.S.wall+TT.N.wall+TT.W.wall);document.getElementById('hdrR').firstChild.textContent=f2(TT.S.wallR+TT.N.wallR+TT.W.wallR+TT.S.edge+TT.N.edge+TT.W.edge);
 
 // ---- drawing check: every dimension written on the elevation vs the model ----
 function pf(t){const m=t.match(/(?:(\d+)')?-?(?:(\d+))?([¼½¾])?"?/);const fr={'¼':.25,'½':.5,'¾':.75}[m[3]]||0;return (+m[1]||0)+((+m[2]||0)+fr)/12;}
@@ -622,12 +637,15 @@ function selectFace(f){
     hiFront(f.r,u);
     const n=u.pieces.length,tot=u.pieces.reduce((s,r)=>s+dec(r[1]-r[0])*dec(r[3]-r[2]),0);
     sub=(u.kind==='glass'||u.kind==='door')?u.type+' (clear opening size)':(n>1?`Front face – visible piece ${f.idx+1} of ${n}`:'Front face – visible part');
-    rows=(band?r2('Status','Readymade border frame – not plaster'):u.kind==='sband'?r2('Status','Site-made band – plastered'):u.kind==='jaali'?r2('Status','Jaali screen – not plaster'):'')+r2('Length (L)',fi(L)+' = '+df(L),mm(L))+r2('Height (H)',fi(Hh)+' = '+df(Hh),mm(Hh))+r2('L × H',`${dec(L).toFixed(3)} × ${dec(Hh).toFixed(3)} = ${area.toFixed(2)} sq ft`,(area*0.092903).toFixed(2)+' sq m')
+    const op=u.kind==='glass'||u.kind==='door',thin=!op&&THIN(f.r),E=op?edgeRft(u):null;
+    rows=(band?r2('Status','Readymade border frame – not plaster'):u.kind==='sband'?r2('Status','Site-made band – plastered'):u.kind==='jaali'?r2('Status','Jaali screen – not plaster'):'')+r2('Length (L)',fi(L)+' = '+df(L),mm(L))+r2('Height (H)',fi(Hh)+' = '+df(Hh),mm(Hh))
+      +(thin?r2('Measured as','<b>'+dec(Math.max(L,Hh)).toFixed(2)+' rft</b> (narrower than 12")'):r2('L × H',`${dec(L).toFixed(3)} × ${dec(Hh).toFixed(3)} = ${area.toFixed(2)} sq ft`,(area*0.092903).toFixed(2)+' sq m'))
+      +(op?r2(E.door?'Edge plaster (door, no bottom)':'Edge plaster (window)',`${E.W.toFixed(3)} × 3 × ${E.door?1:2} + ${E.H.toFixed(3)} × 3 × 2 = <b>${E.tot.toFixed(2)} rft</b>`):'')
       +r2('Face',{N:'North (rear)',W:'West (side)',E:'East (side)'}[u.face]||'South (front)')
       +r2('From left edge',u.face==='N'?`${fi(XN-b)} to ${fi(XN-a)} (north drawing)`:u.face==='W'?`${fi(a+39.142)} to ${fi(b+39.142)} (west drawing)`:`${fi(a)} to ${fi(b)}`)+r2('Levels above ground',`${fi(c)} to ${fi(d)}`)
       +(u.kind==='glass'||u.kind==='door'?'':(()=>{const pr=u.face==='N'?ZB-u.z0:u.face==='W'?XW-u.x0:u.z1;return r2('Surface stands',pr>0.005?fi(pr)+' forward of wall':'on main wall face');})())
-      +(n>1?r2(`All ${n} visible pieces`,tot.toFixed(2)+' sq ft'):'');
-    lastTxt=`${u.name}${n>1?` (piece ${f.idx+1} of ${n})`:''}: L ${fi(L)} × H ${fi(Hh)} = ${area.toFixed(2)} sq ft; ${fi(a)} to ${fi(b)} from left edge; levels ${fi(c)} to ${fi(d)}`;
+      +(n>1?r2(`All ${n} visible pieces`,`${psq(u.pieces).toFixed(2)} sq ft + ${prf(u.pieces).toFixed(2)} rft`):'');
+    lastTxt=`${u.name}${n>1?` (piece ${f.idx+1} of ${n})`:''}: L ${fi(L)} × H ${fi(Hh)} = ${thin?dec(Math.max(L,Hh)).toFixed(2)+' rft':area.toFixed(2)+' sq ft'}${op?`; edge plaster ${E.tot.toFixed(2)} rft`:''}; ${fi(a)} to ${fi(b)} from left edge; levels ${fi(c)} to ${fi(d)}`;
     zoomFn=()=>ISX(u)?zoomTo(u.x0,(c+d)/2,(a+b)/2,L,Hh,u.face):zoomTo((a+b)/2,(c+d)/2,u.face==='N'?u.z0:u.z1,L,Hh,u.face);
   }else if(f.kind==='side'){
     if(f.zp!==undefined)hiRect((a+b)/2,(c+d)/2,f.zp+(f.zp===u.z1?0.015:-0.015),L,Hh,0.02);else hiRect(f.x+(f.x===u.x1?0.015:-0.015),(c+d)/2,(a+b)/2,0.02,Hh,L);
@@ -650,9 +668,9 @@ function selectFace(f){
 let zoomFn=null;
 function selectElement(m){
   hiClear();const u=m.userData,ps=u.pieces;ps.forEach(r=>hiFront(r,u));
-  const tot=ps.reduce((s,r)=>s+dec(r[1]-r[0])*dec(r[3]-r[2]),0);
-  const rows=ps.map((r,i)=>r2(`Piece ${i+1}`,`${fi(r[1]-r[0])} × ${fi(r[3]-r[2])}`,(dec(r[1]-r[0])*dec(r[3]-r[2])).toFixed(2)+' sq ft')).join('')+r2('Total visible face',tot.toFixed(2)+' sq ft',(tot*0.092903).toFixed(2)+' sq m');
-  lastTxt=`${u.name}: `+ps.map((r,i)=>`piece ${i+1} ${fi(r[1]-r[0])} × ${fi(r[3]-r[2])}`).join('; ')+`; total ${tot.toFixed(2)} sq ft`;
+  const tot=psq(ps),tr=prf(ps);
+  const rows=ps.map((r,i)=>{const v=pv(r);return r2(`Piece ${i+1}`,`${fi(r[1]-r[0])} × ${fi(r[3]-r[2])}`,v.rft?v.rft.toFixed(2)+' rft':v.sq.toFixed(2)+' sq ft');}).join('')+r2('Total',`${tot.toFixed(2)} sq ft + ${tr.toFixed(2)} rft`);
+  lastTxt=`${u.name}: `+ps.map((r,i)=>`piece ${i+1} ${fi(r[1]-r[0])} × ${fi(r[3]-r[2])}`).join('; ')+`; total ${tot.toFixed(2)} sq ft + ${tr.toFixed(2)} rft`;
   cardShell(u.name,`${ps.length} visible front face piece${ps.length>1?'s':''} (L × H, top to bottom)`,rows,u.note,()=>ISX(u)?zoomTo(u.x0,(u.y0+u.y1)/2,(u.z0+u.z1)/2,u.z1-u.z0,u.y1-u.y0,u.face):zoomTo((u.x0+u.x1)/2,(u.y0+u.y1)/2,u.face==='N'?u.z0:u.z1,u.x1-u.x0,u.y1-u.y0,u.face));
 }
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
