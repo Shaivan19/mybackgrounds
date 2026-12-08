@@ -114,7 +114,7 @@ td b{font-family:Archivo;font-size:15px}
     <div class="quick" id="quick"></div>
 
     <h2>Plaster takeoff (sq ft)</h2>
-    <p class="note" style="margin-top:0"><span class="sw" style="background:#40454c"></span>Dark grey = readymade bands, fixed by others, not plastered. Beige = wall to plaster. All areas use 1" = 0.083 ft.</p>
+    <p class="note" style="margin-top:0"><span class="sw" style="background:#40454c"></span>Charcoal = readymade border frames (tall block, centre block, garage), not plastered. <span class="sw" style="background:#a9733f"></span>Terracotta = site-made bands around windows, plastered. Beige / ivory = walls and panels, plastered. <span class="sw" style="background:#5b4636"></span>Brown = jaali screens. All areas use 1" = 0.083 ft.</p>
     <table><tbody id="tot"></tbody></table>
     <h2>Checked against the drawing</h2>
     <table><thead><tr><th>Dimension</th><th>Drawing</th><th>Model</th><th></th></tr></thead><tbody id="chk"></tbody></table>
@@ -172,7 +172,7 @@ function plasterTex(base,seed,blot=10,grain=12){return canvasTex(512,512,(g,w,h)
 function woodTex(base,dark,seed,vertical){return canvasTex(256,256,(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);const r=rnd(seed);
   for(let i=0;i<90;i++){const p=r()*(vertical?w:h),t=0.5+r()*2.2;g.strokeStyle=`rgba(${dark},${(0.12+r()*0.25).toFixed(2)})`;g.lineWidth=t;g.beginPath();
     for(let k=0;k<=16;k++){const q=k/16*(vertical?h:w),o=Math.sin(k*0.7+i)*2.5*r();vertical?g.lineTo(p+o,q):g.lineTo(q,p+o);}g.stroke();}},true);}
-const tPlaster=plasterTex('#e3c79a',7,14,12),tIvory=plasterTex('#f2e5c9',13,10,10),tFrame=plasterTex('#40454c',9,18,10);
+const tPlaster=plasterTex('#e3c79a',7,14,12),tIvory=plasterTex('#f2e5c9',13,10,10),tFrame=plasterTex('#40454c',9,18,10),tSband=plasterTex('#a9733f',17,12,10);
 const tStone=canvasTex(256,256,(g,w,h)=>{const r=rnd(3);g.fillStyle='#3d3a37';g.fillRect(0,0,w,h);
   for(let y=0;y<2;y++)for(let x=-1;x<3;x++){const v=88+r()*22|0;g.fillStyle=`rgb(${v},${v-3},${v-6})`;g.fillRect(x*w/3+(y?w/6:0)+3,y*h/2+3,w/3-6,h/2-6);}
   const d=g.getImageData(0,0,w,h),a=d.data;for(let i=0;i<a.length;i+=4){const n=(r()-.5)*34;a[i]+=n;a[i+1]+=n;a[i+2]+=n;}g.putImageData(d,0,0);},true);
@@ -185,6 +185,8 @@ const M=(o)=>{for(const k of ['color','emissive'])if(o[k]!==undefined)o[k]=new T
 const mat={
   plaster:M({map:tPlaster,bumpMap:tPlaster,bumpScale:.02}),
   frame:M({map:tFrame,bumpMap:tFrame,bumpScale:.012,roughness:.75}),
+  sband:M({map:tSband,bumpMap:tSband,bumpScale:.015}),
+  jaali:M({color:0x5b4636,roughness:.6}),
   xband:M({map:tPlaster,bumpMap:tPlaster,bumpScale:.02}),
   panel:M({map:tIvory,bumpMap:tIvory,bumpScale:.015}),
   stone:M({map:tStone,roughness:.7,envMapIntensity:.4}),
@@ -199,7 +201,7 @@ const xHi=M({color:0xe2321f,roughness:.7});
 // world-scaled UVs so textures keep a constant size on every box
 function worldUV(geo,w,h,d,TS){const uv=geo.attributes.uv,f=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
   for(let i=0;i<24;i++){const [a,b]=f[i>>2];uv.setXY(i,uv.getX(i)*a/TS,uv.getY(i)*b/TS);}uv.needsUpdate=true;}
-const TSK={plaster:7,frame:5,xband:7,panel:6,slat:4,door:6,stone:4,pave:3,grass:12};
+const TSK={plaster:7,frame:5,sband:6,xband:7,panel:6,slat:4,door:6,stone:4,pave:3,grass:12};
 
 // All x = feet from the left outer edge, h = feet above plinth top, read from the drawing's own line positions.
 const P=1.25,TOP=34.41,CT=24.08,GT=13.74;                 // plinth 1'-3"; tall, centre, garage tops above plinth
@@ -519,18 +521,26 @@ function piecesOf(E,noBands){
   out.push(...open);
   return out.filter(r=>r[1]-r[0]>0.02&&r[3]-r[2]>0.02).sort((p,q)=>q[2]-p[2]||p[0]-q[0]);
 }
+// Readymade = only the three border frames (tall block, centre block, garage) on every face.
+// Every other band (window surrounds, caps, ledge, tower/column frames) is made on site and plastered.
+const READY=/^(Tall block frame|Centre block frame|Garage frame|North [ABC] – (left|right|top) band|West frame|West – centre front band side)/;
+for(const m of all){const u=m.userData;if(u.kind!=='frame')continue;
+  if(/jaali/i.test(u.name)){u.kind='jaali';u.type='Jaali screen (readymade, not plaster)';m.material=mat.jaali;}
+  else if(!READY.test(u.name)){u.kind='sband';u.type='Site-made band (plastered)';m.material=mat.sband;}
+  else u.type='Readymade border frame (not plaster)';}
 for(const m of picks){const k=m.userData.kind;m.userData.pieces=(k==='glass'||k==='door')?[[...HR(m.userData),m.userData.y0,m.userData.y1]]:piecesOf(m);}
 // ---- takeoff from the model (1" = 0.083 ft) ----
 const pa=ps=>ps.reduce((s,r)=>s+dec(r[1]-r[0])*dec(r[3]-r[2]),0);
-const WALL=['plaster','panel','xband','groove'];
-const z5=()=>({wall:0,behind:0,band:0,open:0,slat:0}),TT={S:z5(),N:z5(),W:z5()};
+const WALL=['plaster','panel','xband','groove','sband'];
+const z5=()=>({wall:0,behind:0,band:0,open:0,slat:0,sband:0,jaali:0}),TT={S:z5(),N:z5(),W:z5()};
 for(const m of picks){const u=m.userData;if(u.y1<=P+1e-3)continue;const T=TT[u.face||'S'];
-  if(WALL.includes(u.kind)){const v=pa(u.pieces);T.wall+=v;if(u.kind!=='groove')T.behind+=pa(piecesOf(m,true))-v;}
+  if(WALL.includes(u.kind)){const v=pa(u.pieces);T.wall+=v;if(u.kind==='sband')T.sband+=v;if(u.kind!=='groove')T.behind+=pa(piecesOf(m,true))-v;}
   else if(u.kind==='frame')T.band+=pa(u.pieces);
   else if(u.kind==='slat')T.slat+=pa(u.pieces);
+  else if(u.kind==='jaali')T.jaali+=pa(u.pieces);
   else if(u.kind==='glass'||u.kind==='door')T.open+=pa(u.pieces);}
 const f2=v=>v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
-const rowsT=[['Plaster: visible wall (bands and openings excluded)','wall',1],['Wall hidden behind readymade bands','behind'],['Plaster if wall behind bands is also done',t=>t.wall+t.behind],['Readymade bands (front faces, not plaster)','band'],['Horizontal slats on garage (not plaster)','slat'],['Windows and doors','open'],['Whole facade above plinth',t=>t.wall+t.band+t.slat+t.open]];
+const rowsT=[['Plaster: walls + site-made bands (readymade frames and openings excluded)','wall',1],['… of which site-made bands around windows','sband'],['Wall hidden behind readymade frames','behind'],['Plaster if wall behind readymade frames is also done',t=>t.wall+t.behind],['Readymade border frames (not plaster)','band'],['Jaali screens (not plaster)','jaali'],['Horizontal slats on garage (not plaster)','slat'],['Windows and doors','open'],['Whole facade above plinth',t=>t.wall+t.band+t.jaali+t.slat+t.open]];
 const gv=(t,k)=>typeof k==='function'?k(t):t[k];
 document.getElementById('tot').innerHTML=`<tr><th>Item</th><th>South</th><th>North</th><th>West</th><th>Total</th></tr>`+rowsT.map(([k,f,b])=>{const vs=gv(TT.S,f),vn=gv(TT.N,f),vw=gv(TT.W,f);const w=x=>b?`<b>${f2(x)}</b>`:f2(x);return `<tr><td>${b?'<b>'+k+'</b>':k}</td><td>${w(vs)}</td><td>${w(vn)}</td><td>${w(vw)}</td><td>${w(vs+vn+vw)}</td></tr>`;}).join('')+`<tr><td>All three faces, visible wall plaster</td><td colspan="4"><b>${f2((TT.S.wall+TT.N.wall+TT.W.wall)*0.092903)} sq m</b></td></tr>`;
 document.getElementById('hdrNet').firstChild.textContent=f2(TT.S.wall+TT.N.wall+TT.W.wall);
@@ -611,7 +621,7 @@ function selectFace(f){
     hiFront(f.r,u);
     const n=u.pieces.length,tot=u.pieces.reduce((s,r)=>s+dec(r[1]-r[0])*dec(r[3]-r[2]),0);
     sub=(u.kind==='glass'||u.kind==='door')?u.type+' (clear opening size)':(n>1?`Front face – visible piece ${f.idx+1} of ${n}`:'Front face – visible part');
-    rows=(band?r2('Status','Readymade band – not plaster'):'')+r2('Length (L)',fi(L)+' = '+df(L),mm(L))+r2('Height (H)',fi(Hh)+' = '+df(Hh),mm(Hh))+r2('L × H',`${dec(L).toFixed(3)} × ${dec(Hh).toFixed(3)} = ${area.toFixed(2)} sq ft`,(area*0.092903).toFixed(2)+' sq m')
+    rows=(band?r2('Status','Readymade border frame – not plaster'):u.kind==='sband'?r2('Status','Site-made band – plastered'):u.kind==='jaali'?r2('Status','Jaali screen – not plaster'):'')+r2('Length (L)',fi(L)+' = '+df(L),mm(L))+r2('Height (H)',fi(Hh)+' = '+df(Hh),mm(Hh))+r2('L × H',`${dec(L).toFixed(3)} × ${dec(Hh).toFixed(3)} = ${area.toFixed(2)} sq ft`,(area*0.092903).toFixed(2)+' sq m')
       +r2('Face',{N:'North (rear)',W:'West (side)',E:'East (side)'}[u.face]||'South (front)')
       +r2('From left edge',u.face==='N'?`${fi(XN-b)} to ${fi(XN-a)} (north drawing)`:u.face==='W'?`${fi(a+39.142)} to ${fi(b+39.142)} (west drawing)`:`${fi(a)} to ${fi(b)}`)+r2('Levels above ground',`${fi(c)} to ${fi(d)}`)
       +(u.kind==='glass'||u.kind==='door'?'':(()=>{const pr=u.face==='N'?ZB-u.z0:u.face==='W'?XW-u.x0:u.z1;return r2('Surface stands',pr>0.005?fi(pr)+' forward of wall':'on main wall face');})())
@@ -621,7 +631,7 @@ function selectFace(f){
   }else if(f.kind==='side'){
     if(f.zp!==undefined)hiRect((a+b)/2,(c+d)/2,f.zp+(f.zp===u.z1?0.015:-0.015),L,Hh,0.02);else hiRect(f.x+(f.x===u.x1?0.015:-0.015),(c+d)/2,(a+b)/2,0.02,Hh,L);
     sub='Side face (return)';
-    rows=(band?r2('Status','Readymade band – not plaster'):'')+r2('Depth (L)',fi(L)+' = '+df(L)+(assumed?' (assumed)':''),mm(L))+r2('Height (H)',fi(Hh)+' = '+df(Hh),mm(Hh))+r2('L × H',`${dec(L).toFixed(3)} × ${dec(Hh).toFixed(3)} = ${area.toFixed(2)} sq ft`,(area*0.092903).toFixed(2)+' sq m')
+    rows=(band?r2('Status','Readymade border frame – not plaster'):u.kind==='sband'?r2('Status','Site-made band – plastered'):u.kind==='jaali'?r2('Status','Jaali screen – not plaster'):'')+r2('Depth (L)',fi(L)+' = '+df(L)+(assumed?' (assumed)':''),mm(L))+r2('Height (H)',fi(Hh)+' = '+df(Hh),mm(Hh))+r2('L × H',`${dec(L).toFixed(3)} × ${dec(Hh).toFixed(3)} = ${area.toFixed(2)} sq ft`,(area*0.092903).toFixed(2)+' sq m')
       +(f.zp!==undefined?'':r2('At',fi(f.x)+' from left edge'))+r2('Levels above ground',`${fi(c)} to ${fi(d)}`);
     if(assumed)note='Depth into the house is not on the elevation; this side face uses the assumed massing depth.';
     lastTxt=`${u.name} side face: ${fi(L)} × ${fi(Hh)} = ${area.toFixed(2)} sq ft`;
@@ -629,7 +639,7 @@ function selectFace(f){
   }else{
     hiRect((a+b)/2,f.y+(f.kind==='top'?0.015:-0.015),(c+d)/2,L,0.02,d-c);
     sub=f.kind==='top'?'Top face':'Underside (soffit)';
-    rows=(band?r2('Status','Readymade band – not plaster'):'')+r2('Length (L)',fi(L)+' = '+df(L),mm(L))+r2('Depth (W)',fi(d-c)+' = '+df(d-c)+(assumed?' (assumed)':''),mm(d-c))+r2('L × W',`${dec(L).toFixed(3)} × ${dec(d-c).toFixed(3)} = ${area.toFixed(2)} sq ft`,(area*0.092903).toFixed(2)+' sq m')
+    rows=(band?r2('Status','Readymade border frame – not plaster'):u.kind==='sband'?r2('Status','Site-made band – plastered'):u.kind==='jaali'?r2('Status','Jaali screen – not plaster'):'')+r2('Length (L)',fi(L)+' = '+df(L),mm(L))+r2('Depth (W)',fi(d-c)+' = '+df(d-c)+(assumed?' (assumed)':''),mm(d-c))+r2('L × W',`${dec(L).toFixed(3)} × ${dec(d-c).toFixed(3)} = ${area.toFixed(2)} sq ft`,(area*0.092903).toFixed(2)+' sq m')
       +r2('From left edge',`${fi(a)} to ${fi(b)}`)+r2('Level',fi(f.y)+' above ground');
     lastTxt=`${u.name} ${sub.toLowerCase()}: ${fi(L)} × ${fi(d-c)} = ${area.toFixed(2)} sq ft`;
     zoomFn=()=>zoomTo((a+b)/2,f.y,(c+d)/2,L,6);
