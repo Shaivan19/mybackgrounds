@@ -33,7 +33,7 @@ button{font:inherit;color:inherit}
 </style>
 <header class="top">
   <div>
-    <h1>South elevation: wall plaster takeoff in 3D</h1>
+    <h1>South and north elevations: wall plaster takeoff in 3D</h1>
     <p>Click any surface to read the exact size of that one visible face (L × H), down to the smallest strip between frames. Drag to orbit, scroll or pinch to zoom, right-drag to pan.</p>
   </div>
   <div class="big">
@@ -88,6 +88,8 @@ td b{font-family:Archivo;font-size:15px}
       <button data-v="side" aria-pressed="false">Side</button>
       <button data-v="top" aria-pressed="false">Top</button>
       <button data-v="x" aria-pressed="false">Strip X</button>
+      <button data-v="north" aria-pressed="false">North</button>
+      <button data-v="rear" aria-pressed="false">North 3/4</button>
     </div>
     <div class="tip" id="tip"></div>
     <div class="hint">Click any face to get its L × H</div>
@@ -109,7 +111,7 @@ td b{font-family:Archivo;font-size:15px}
     <h2>Quick select</h2>
     <div class="quick" id="quick"></div>
 
-    <h2>Plaster takeoff (south face)</h2>
+    <h2>Plaster takeoff (sq ft)</h2>
     <p class="note" style="margin-top:0"><span class="sw" style="background:#40454c"></span>Dark grey = readymade bands, fixed by others, not plastered. Beige = wall to plaster. All areas use 1" = 0.083 ft.</p>
     <table><tbody id="tot"></tbody></table>
     <h2>Checked against the drawing</h2>
@@ -223,11 +225,11 @@ function ring(tag,type,o,i,z,kind='frame'){const [a,b,c,d]=o,[p,q,r,t]=i;
 // ---- ground ----
 const gg=new THREE.PlaneGeometry(900,900);gg.attributes.uv.array.forEach((v,i,a)=>a[i]=v*900/12);
 const ground=new THREE.Mesh(gg,mat.grass);ground.rotation.x=-Math.PI/2;ground.position.set(40,-0.02,0);ground.receiveShadow=true;scene.add(ground);
-el('','',-8,90,-0.02,0.03,0.45,16,'pave');
-el('Plinth band','Base / plinth (stone finish)',0,80.94,0,P,-40,0.45,'stone',{note:'Plinth 1\'-3" high. Not counted in the plaster area.'});
+el('','',-8,90,-0.02,0.03,0.45,16,'pave');el('','',-8,90,-0.02,0.03,-56,-40.45,'pave');
+el('Plinth band','Base / plinth (stone finish)',0,80.94,0,P,-40.45,0.45,'stone',{note:'Plinth 1\'-3" high. Not counted in the plaster area.'});
 
 // ---- TALL BLOCK (0 to 45'-6¾") ----
-E('','',0,45.56,0,TOP,-38,-0.02,'plaster');
+E('','',1.13,45.56,0,TOP,-39.98,-0.02,'plaster');
 E('Strip X – outer band (1\'-2")','Corner strip X (X = 2\'-2")',0,1.16,0,TOP,-0.02,0.5,'xband',{x:true});
 E('Strip X – inner band (1\'-0")','Corner strip X (X = 2\'-2")',1.16,2.17,0,TOP,-0.02,0.42,'xband',{x:true});
 E('Corner parapet block','Parapet block (plastered)',1.16,2.92,TOP,34.74,-1,0.42,'plaster');
@@ -272,7 +274,7 @@ E('Wall strip (6") left of pier','Flat plastered wall',35.23,35.73,0,24.41,-0.02
 E('Pier left of centre block (1\'-0")','Plastered pier',35.73,36.73,0,24.41,-0.02,0.08,'plaster');
 
 // ---- CENTRE BLOCK (36'-8¾" to 63'-4¼") ----
-E('','',36.73,63.35,0,CT,-20,-0.02,'plaster');
+E('','',36.73,63.35,0,CT,-39.98,-0.02,'plaster');
 stepped('Centre block frame',[36.73,36.98,37.14,37.31,37.48,37.65],[56.36,56.10,55.94,55.78,55.61,55.44],[24.08,23.83,23.66,23.50,23.33,23.16],0);
 E('Centre block wall (inside frame)','Flat plastered wall',37.65,55.44,0,23.16,-0.02,0,'plaster');
 E('Centre surround – left jamb (+12")','Window surround band',39.84,41.00,0,20.75,-0.02,1,'frame');
@@ -288,7 +290,7 @@ E('Side wall panel (4\'-1")','Flat plastered wall',58.36,62.44,0,CT,-0.02,0,'pla
 E('Pier above garage (11")','Plastered pier',62.44,63.35,GT,CT,-0.02,0,'plaster');
 
 // ---- GARAGE BLOCK (62'-5¼" to 80'-11¼") ----
-E('','',62.44,80.94,0,GT,-16,-0.02,'plaster');
+E('','',62.44,79.77,0,GT,-39.98,-0.02,'plaster');
 stepped('Garage frame',[62.44,62.69,62.86,63.03,63.20,63.36],[79.77,79.53,79.36,79.19,79.02,78.86],[13.74,13.50,13.33,13.16,13.00,12.83],0);
 E('Garage reveal strip – left (3")','Flat plastered strip',63.36,63.61,0,12.83,-0.02,0,'plaster');
 E('Garage reveal strip – right (3")','Flat plastered strip',78.61,78.86,0,12.83,-0.02,0,'plaster');
@@ -297,16 +299,75 @@ E('Garage panel (+4")','Recessed panel with door and glass',63.61,78.61,0,12.83,
 win('Window W5 – garage glass, left',64.27,67.27,0.42,8.16,0.45,1);
 win('Door D1 – main door',68.36,73.85,0.42,8.16,0.45,1,'door');
 win('Window W5 – garage glass, right',74.94,77.94,0.42,8.16,0.45,1);
-E('Garage end pier (1\'-2")','Plastered pier',79.77,80.94,0,GT,-0.02,0,'plaster');
+E('Garage end pier (1\'-2")','Plastered pier',79.77,80.94,0,GT,-3,0,'plaster');
 E('Garage parapet block','Parapet block (plastered)',78.86,80.35,GT,14.08,-1,0.42,'plaster');
 for(let s=0;s<3;s++)el(`Entrance step ${s+1}`,'Step (stone)',64.10,78.11,0,(P+0.08)*(3-s)/3,0.45+s*0.95,1.4+s*0.95,'stone');
+
+// ================= NORTH FACE (rear, z = −40 ft, depth assumed) =================
+// xn = feet from the north drawing's left edge (east end, garage A); model x = 79.77 − xn.
+const XN=79.77,ZB=-40;
+const N=(name,type,a,b,h0,h1,p0,p1,kind,o={})=>el(name,type,XN-b,XN-a,Y(h0),Y(h1),ZB-p1,ZB-p0,kind,Object.assign({face:'N'},o));
+function winN(name,a,b,h0,h1,p,panes,kind='glass'){
+  const g=N(name,kind==='door'?'Door opening':'Window opening',a,b,h0,h1,p-0.02,p+0.14,kind),x0=XN-b,x1=XN-a,y0=Y(h0),y1=Y(h1),z=ZB-p;
+  const f=0.17,r=[[x0,x1,y0,y0+f],[x0,x1,y1-f,y1],[x0,x0+f,y0,y1],[x1-f,x1,y0,y1]];
+  for(let i=1;i<panes;i++){const c=x0+(x1-x0)*i/panes;r.push([c-0.06,c+0.06,y0,y1]);}
+  for(const [p1,q,s1,t] of r){const m=el('','',p1,q,s1,t,z-0.1,z,'dark',{face:'N'});m.userData.ref=g;picks.push(m);}
+  wins.push(g);return g;}
+// --- Block A: garage (17'-4") ---
+N('North A – left band (1\'-2")','Readymade band',0,1.17,0,13.75,-0.02,0.4,'frame');
+N('North A – right band (1\'-2")','Readymade band',16.17,17.34,0,13.75,-0.02,0.4,'frame');
+N('North A – top band (11")','Readymade band',1.17,16.17,12.83,13.75,-0.02,0.4,'frame');
+N('North A – panel (+4")','Recessed panel with doors',1.17,16.17,0,12.83,-0.02,0.33,'panel');
+[0,1,2,3,4].map(i=>{const a=9.42+i*(0.625+1/12);return [a,a+0.625];}).forEach(([a,b],i)=>N(`North A – slat ${5-i} (7½")`,'Horizontal slat (+4")',1.25,16.09,a,b,0.33,0.62,'slat'));
+winN('North A – glazed door 1 (3\'-4" × 8\'-2")',3.00,6.34,0.42,8.59,0.45,1);
+winN('North A – glazed door 2 (3\'-3" × 8\'-2")',7.08,10.33,0.42,8.59,0.45,1);
+winN('North A – glazed door 3 (3\'-3" × 8\'-2")',11.09,14.34,0.42,8.59,0.45,1);
+for(let s2=0;s2<3;s2++)el(`North A – step ${s2+1}`,'Step (stone)',XN-15.67,XN-1.67,0,(P+0.08)*(3-s2)/3,ZB-1.4-s2*0.95-0.45,ZB-0.45-s2*0.95-0.45,'stone',{face:'N'});
+// --- Block B: centre (17'-9½") ---
+N('North B – pier (1\'-4")','Plastered pier',17.34,18.67,0,24.09,-0.02,0,'plaster');
+N('North B – left band (1\'-0")','Readymade band',18.67,19.66,0,24.09,-0.02,0.33,'frame');
+N('North B – right band (1\'-0")','Readymade band',34.14,35.14,0,24.09,-0.02,0.33,'frame');
+N('North B – top band (1\'-0")','Readymade band',19.66,34.14,23.09,24.09,-0.02,0.33,'frame');
+N('North B – wall inside band','Flat plastered wall',19.66,34.14,0,23.09,-0.02,0,'plaster');
+N('North B – recess panel (13\'-6" × 19\'-9")','Recessed panel above glazing',20.16,33.66,0,19.75,-0.02,0.12,'panel');
+winN('North B – glazing (13\'-6" × 6\'-10")',20.16,33.66,0,6.83,0.2,6);
+// --- Block C: tall block (43'-6") ---
+N('North C – pier (1\'-0") next to B','Plastered pier',35.14,36.14,0,34.42,-0.02,0,'plaster');
+N('North C – left band (11")','Readymade band',36.14,37.06,0,34.42,-0.02,0.42,'frame');
+N('North C – right band (11")','Readymade band',76.72,77.64,0,34.42,-0.02,0.42,'frame');
+N('North C – top band (11")','Readymade band',37.06,76.72,33.51,34.42,-0.02,0.42,'frame');
+N('North C – end pier (1\'-0")','Plastered pier',77.64,78.64,0,34.42,-0.02,0,'plaster');
+N('North C – wall','Flat plastered wall',37.06,76.72,0,33.51,-0.02,0,'plaster');
+[0.41,6.75,10.75,17.09,21.09,27.42].forEach((h,i)=>{const sg=[[37.06,45.89,'left of stair tower']];
+  if(h<10)sg.push([57.55,76.72,'right of stair tower']);else sg.push([57.55,65.64,'between tower and windows'],[75.89,76.72,'right of windows']);
+  sg.forEach(([a,b,w])=>N(`North 1" groove ${i+1} – ${w}`,'Groove line (1" = 0.083 ft)',a,b,h,h+1/12,0,0.012,'groove'));});
+// stair tower
+N('North stair tower – left patta (1\'-2")','Readymade band (side patta)',45.89,47.06,0,31.09,-0.02,1,'frame');
+N('North stair tower – right patta (1\'-2")','Readymade band (side patta)',56.39,57.55,0,31.09,-0.02,1,'frame');
+N('North stair tower – head patta','Readymade band',47.06,56.39,29.93,31.09,-0.02,1,'frame');
+N('North stair tower – cap (+14", 12\'-4")','Projecting cap',45.57,57.90,31.09,31.42,-0.02,1.17,'frame');
+N('North stair tower – panel (+8", 9\'-4")','Recessed panel',47.06,56.39,0,29.93,-0.02,0.67,'panel');
+N('North stair tower – grid panel (8\'-4")','Grid panel (cells without glass hatch counted as plaster)',47.58,55.90,0.26,27.52,-0.02,0.75,'panel');
+[[3.84,6.84,'ground'],[14.18,17.18,'first'],[24.52,27.52,'second']].forEach(([a,b,l])=>{
+  winN(`North stair window – ${l} floor, left (2'-10" × 3')`,47.58,50.41,a,b,0.8,1);
+  winN(`North stair window – ${l} floor, right (2'-10" × 3')`,53.07,55.90,a,b,0.8,1);});
+// window column
+N('North window column – left patta (6")','Readymade band (side patta)',65.64,66.15,10.25,31.09,-0.02,1,'frame');
+N('North window column – right patta (6")','Readymade band (side patta)',75.39,75.89,10.25,31.09,-0.02,1,'frame');
+N('North window column – sill patta','Readymade band (front patta)',66.15,75.39,10.25,10.75,-0.02,1,'frame');
+N('North window column – head patta','Readymade band (front patta)',66.15,75.39,29.93,31.09,-0.02,1,'frame');
+N('North window column – cap (+14", 10\'-11")','Projecting cap',65.30,76.22,31.09,31.42,-0.02,1.17,'frame');
+N('North window column – panel (+8", 9\'-3")','Recessed panel',66.15,75.39,10.75,29.93,-0.02,0.67,'panel');
+winN('North window – first floor (9\'-3" × 6\'-5")',66.15,75.40,10.75,17.17,0.72,3);
+winN('North window – second floor (9\'-3" × 6\'-5")',66.15,75.40,21.09,27.51,0.72,3);
+
 // ---- labels ----
 const labels=[];
-function label(text,pos,cls,grp){const d=document.createElement('div');d.className='lab '+(cls||'');d.textContent=text;view.appendChild(d);const l={d,p:new THREE.Vector3(...pos),grp};labels.push(l);return l;}
+function label(text,pos,cls,grp){const d=document.createElement('div');d.className='lab '+(cls||'');d.textContent=text;view.appendChild(d);const l={d,p:new THREE.Vector3(...pos),grp,side:pos[2]<-20?-1:1};labels.push(l);return l;}
 // ---- dimension lines ----
-const dimMat=new THREE.LineBasicMaterial({color:0x1d2228,depthTest:false,transparent:true});
+const dimMat=new THREE.LineBasicMaterial({color:0x1d2228});
 const dimGroup=new THREE.Group();dimGroup.renderOrder=10;scene.add(dimGroup);
-const DZ=2.4;
+let DZ=2.4;
 function chainH(y,segs){const v=[];const xs=new Set();
   for(const [a,b,t] of segs){v.push(a,y,DZ,b,y,DZ);xs.add(a);xs.add(b);label(t||fi(b-a),[(a+b)/2,y+0.25,DZ],'','dims');}
   for(const x of xs){v.push(x-0.35,y-0.35,DZ,x+0.35,y+0.35,DZ,x,y-0.9,DZ,x,y+0.6,DZ);}
@@ -332,13 +393,29 @@ chainV(46.6,[[CH,Y(30.91),'6\'-10"']]);
 chainV(57.4,[[P,Y(10.75),'10\'-9"'],[Y(10.75),CH,'13\'-4"']]);
 chainV(70.5,[[Y(9.42),Y(12.83),'3\'-5"'],[Y(8.16),Y(9.42),'1\'-3"']]);
 chainV(82.4,[[0,P,'1\'-3"'],[Y(0.08),GH,'13\'-8"']]);
-for(const w of wins){const u=w.userData,off=u.kind==='door'?1.8:u.x0>64?-1.8:0;label(`${fi(u.x1-u.x0)} × ${fi(u.y1-u.y0)}`,[(u.x0+u.x1)/2,(u.y0+u.y1)/2+off,u.z1+0.3],'w','wins');}
+// north chains (x converted from the north drawing)
+DZ=ZB-2.6;const cx=(a,b,t)=>[XN-b,XN-a,t];
+chainH(Y(36.3),[cx(0,17.34,'17\'-4"'),cx(17.34,35.14,'17\'-9½"'),cx(35.14,78.64,'43\'-6"')]);
+chainH(Y(25.1),[cx(17.34,18.67,'1\'-4"'),cx(20.16,33.66,'13\'-6"')]);
+chainH(Y(14.6),[cx(1.25,16.09,'14\'-10"')]);
+chainH(Y(9.3),[cx(2.67,14.67,'12\'-0"')]);
+chainH(Y(32.2),[cx(45.57,57.90,'12\'-4"'),cx(65.30,76.22,'10\'-11"')]);
+chainH(Y(28.6),[cx(47.06,56.39,'9\'-4"'),cx(66.15,75.39,'9\'-3"')]);
+chainH(Y(8.0),[cx(37.06,45.89,'8\'-10"'),cx(57.55,65.64,'8\'-1"')]);
+chainH(Y(2.2),[cx(57.55,76.72,'19\'-2"')]);
+chainV(XN-79.4,[[0,P,'1\'-3"'],[P,Y(10.75),'10\'-9"'],[Y(10.75),Y(21.09),'10\'-4"'],[Y(21.09),Y(34.42),'13\'-4"']]);
+chainV(XN-80.9,[[P,Y(34.42),'34\'-5"']]);
+chainV(XN-35.6,[[P,Y(19.75),'19\'-9"'],[Y(19.75),Y(24.09),'4\'-4"']]);
+chainV(XN+1.8,[[P,Y(13.75),'13\'-9"']]);
+chainV(XN-64.9,[[Y(21.09),Y(29.93),'8\'-10"'],[Y(10.25),Y(21.09),'10\'-10"']]);
+for(const w of wins){const u=w.userData,nf=u.face==='N',off=nf?0:u.kind==='door'?1.8:u.x0>64?-1.8:0;label(`${fi(u.x1-u.x0)} × ${fi(u.y1-u.y0)}`,[(u.x0+u.x1)/2,(u.y0+u.y1)/2+off,nf?u.z0-0.3:u.z1+0.3],'w','wins');}
 
 // ---- visible face pieces: each element's front face minus everything standing in front of it ----
 function piecesOf(E,noBands){
   const u=E.userData,cov=[];
   for(const M of all){if(M===E)continue;const v=M.userData;if(noBands&&v.kind==='frame')continue;
-    if(!(v.z1>u.z1+1e-4||(Math.abs(v.z1-u.z1)<=1e-4&&M.id>E.id)))continue;
+    const fe=u.face==='N'?-u.z0:u.z1,fm=u.face==='N'?-v.z0:v.z1;
+    if(!(fm>fe+1e-4||(Math.abs(fm-fe)<=1e-4&&M.id>E.id)))continue;
     const a=Math.max(u.x0,v.x0),b=Math.min(u.x1,v.x1),c=Math.max(u.y0,v.y0),d=Math.min(u.y1,v.y1);
     if(b-a>1e-3&&d-c>1e-3)cov.push([a,b,c,d]);}
   const uq=arr=>[...new Set(arr.map(v=>Math.round(v*1e4)/1e4))].sort((p,q)=>p-q);
@@ -357,22 +434,18 @@ for(const m of picks){const k=m.userData.kind;m.userData.pieces=(k==='glass'||k=
 // ---- takeoff from the model (1" = 0.083 ft) ----
 const pa=ps=>ps.reduce((s,r)=>s+dec(r[1]-r[0])*dec(r[3]-r[2]),0);
 const WALL=['plaster','panel','xband','groove'];
-const T={wall:0,behind:0,band:0,open:0,slat:0};
-for(const m of picks){const u=m.userData;if(u.y1<=P+1e-3)continue;
+const TT={S:{wall:0,behind:0,band:0,open:0,slat:0},N:{wall:0,behind:0,band:0,open:0,slat:0}};
+for(const m of picks){const u=m.userData;if(u.y1<=P+1e-3)continue;const T=TT[u.face==='N'?'N':'S'];
   if(WALL.includes(u.kind)){const v=pa(u.pieces);T.wall+=v;if(u.kind!=='groove')T.behind+=pa(piecesOf(m,true))-v;}
   else if(u.kind==='frame')T.band+=pa(u.pieces);
   else if(u.kind==='slat')T.slat+=pa(u.pieces);
   else if(u.kind==='glass'||u.kind==='door')T.open+=pa(u.pieces);}
 const f2=v=>v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
-document.getElementById('tot').innerHTML=[
-  ['Plaster: visible wall (bands and openings excluded)',T.wall,1],
-  ['Wall hidden behind readymade bands',T.behind],
-  ['Plaster if wall behind bands is also done',T.wall+T.behind],
-  ['Readymade bands (front faces, not plaster)',T.band],
-  ['Horizontal slats on garage (not plaster)',T.slat],
-  ['Windows and doors',T.open],
-  ['Whole facade above plinth',T.wall+T.band+T.slat+T.open]].map(([k,v,b])=>`<tr><td>${b?'<b>'+k+'</b>':k}</td><td>${b?'<b>':''}${f2(v)} sq ft${b?'</b>':''}<span class="mm">${f2(v*0.092903)} sq m</span></td></tr>`).join('');
-document.getElementById('hdrNet').firstChild.textContent=f2(T.wall);
+const rowsT=[['Plaster: visible wall (bands and openings excluded)','wall',1],['Wall hidden behind readymade bands','behind'],['Plaster if wall behind bands is also done',t=>t.wall+t.behind],['Readymade bands (front faces, not plaster)','band'],['Horizontal slats on garage (not plaster)','slat'],['Windows and doors','open'],['Whole facade above plinth',t=>t.wall+t.band+t.slat+t.open]];
+const gv=(t,k)=>typeof k==='function'?k(t):t[k];
+document.getElementById('tot').innerHTML=`<tr><th>Item</th><th>South</th><th>North</th><th>Both</th></tr>`+rowsT.map(([k,f,b])=>{const vs=gv(TT.S,f),vn=gv(TT.N,f);const w=x=>b?`<b>${f2(x)}</b>`:f2(x);return `<tr><td>${b?'<b>'+k+'</b>':k}</td><td>${w(vs)}</td><td>${w(vn)}</td><td>${w(vs+vn)}</td></tr>`;}).join('')+`<tr><td>Both faces, visible wall plaster</td><td colspan="3"><b>${f2((TT.S.wall+TT.N.wall)*0.092903)} sq m</b></td></tr>`;
+document.getElementById('hdrNet').firstChild.textContent=f2(TT.S.wall+TT.N.wall);
+
 // ---- drawing check: every dimension written on the elevation vs the model ----
 function pf(t){const m=t.match(/(?:(\d+)')?-?(?:(\d+))?([¼½¾])?"?/);const fr={'¼':.25,'½':.5,'¾':.75}[m[3]]||0;return (+m[1]||0)+((+m[2]||0)+fr)/12;}
 const CK=[['Strip X','2\'-2"',2.17],['Strip X outer band','1\'-2"',1.16],['Corner frame band','11"',3.09-2.17],['Frame to tower','13\'-5"',16.51-3.09],
@@ -389,8 +462,16 @@ const CK=[['Strip X','2\'-2"',2.17],['Strip X outer band','1\'-2"',1.16],['Corne
  ['Garage width','17\'-4"',79.77-62.44],['Garage height','13\'-8"',13.74-0.08],['Garage panel','15\'-0"',78.61-63.61],['Panel edge to glass','6"',64.10-63.61],['W5 glass','3\'-0"',67.27-64.27],['Glass to door','1\'-1"',68.36-67.27],
  ['Door D1 width','5\'-6"',73.85-68.36],['Door to glass','1\'-1"',74.94-73.85],['W5 glass (right)','3\'-0"',77.94-74.94],['Glass to panel edge','6"',78.61-78.11],['Glass and door height','7\'-9"',8.16-0.42],['Door frame height','8\'-1"',8.16-0.08],
  ['Slat zone','3\'-5"',12.83-9.42],['Band below slats','1\'-3"',9.42-8.16],['Slat','7½"',0.625]];
-let okN=0;
-document.getElementById('chk').innerHTML=CK.map(([k,t,v])=>{const d=Math.abs(pf(t)-v)*12,ok=d<=0.13;if(ok)okN++;return `<tr><td>${k}</td><td>${t}</td><td>${fi(v)}</td><td class="${ok?'ok':'bad'}">${ok?'✓':(d.toFixed(2)+'"')}</td></tr>`;}).join('')+`<tr><td><b>Matched</b></td><td></td><td></td><td class="ok">${okN}/${CK.length}</td></tr>`;
+const CKN=[['A garage width','17\'-4"',17.34],['A height','13\'-9"',13.75],['A slat zone','14\'-10"',16.09-1.25],['A slat','7½"',0.625],['A doors zone','12\'-0"',14.67-2.67],
+ ['A door 1 width','3\'-4"',6.34-3.00],['A door 2 width','3\'-3"',10.33-7.08],['A door 3 width','3\'-3"',14.34-11.09],['A door height','8\'-2"',8.59-0.42],['A mullion','9"',7.08-6.34],['A margin','4"',3.00-2.67],
+ ['B width','17\'-9½"',35.14-17.34],['B pier','1\'-4"',18.67-17.34],['B recess width','13\'-6"',33.66-20.16],['B recess height','19\'-9"',19.75],['B glazing height','6\'-10"',6.83],['B ground to top','24\'-6"',24.09+0.42],
+ ['C width','43\'-6"',78.64-35.14],['C height above plinth','34\'-5"',34.42],['Ground floor','10\'-9"',10.75],['First floor','10\'-4"',21.09-10.75],['C wall: band to tower','8\'-10"',45.89-37.06],['Tower to windows','8\'-1"',65.64-57.55],['Tower to band','19\'-2"',76.72-57.55],
+ ['Tower cap','12\'-4"',57.90-45.57],['Tower panel','9\'-4"',56.39-47.06],['Tower patta','1\'-2"',47.06-45.89],['Tower top above plinth','31\'-1"',31.09],['Cap thickness','4"',31.42-31.09],['Stair glass','2\'-10"',50.41-47.58],['Stair glass height','3\'-0"',6.84-3.84],
+ ['Window cap','10\'-11"',76.22-65.30],['Window column','10\'-3"',75.89-65.64],['Window panel','9\'-3"',75.39-66.15],['Window height','6\'-5"',17.17-10.75],['Upper window + top panel','8\'-10"',29.93-21.09]];
+let okN=0,okM=0;
+const ckRow=([k,t,v],cnt)=>{const d=Math.abs(pf(t)-v)*12,ok=d<=0.13;if(ok)cnt();return `<tr><td>${k}</td><td>${t}</td><td>${fi(v)}</td><td class="${ok?'ok':'bad'}">${ok?'✓':(d.toFixed(2)+'"')}</td></tr>`;};
+document.getElementById('chk').innerHTML=`<tr><td colspan="4"><b>South face</b></td></tr>`+CK.map(r=>ckRow(r,()=>okN++)).join('')+`<tr><td><b>South matched</b></td><td></td><td></td><td class="ok">${okN}/${CK.length}</td></tr>`
+ +`<tr><td colspan="4"><b>North face</b></td></tr>`+CKN.map(r=>ckRow(r,()=>okM++)).join('')+`<tr><td><b>North matched</b></td><td></td><td></td><td class="ok">${okM}/${CKN.length}</td></tr>`;
 
 
 // ---- selection highlight ----
@@ -400,7 +481,7 @@ const hiLine=new THREE.LineBasicMaterial({color:0xff5a1f,depthTest:false});
 function hiClear(){while(hiGroup.children.length){const c=hiGroup.children.pop();c.geometry.dispose();}}
 function hiRect(cx,cy,cz,sx,sy,sz){const g=new THREE.BoxGeometry(sx,sy,sz),f=new THREE.Mesh(g,hiFill),e=new THREE.LineSegments(new THREE.EdgesGeometry(g),hiLine);
   f.position.set(cx,cy,cz);e.position.set(cx,cy,cz);e.renderOrder=12;hiGroup.add(f,e);}
-function hiFront(r,z){hiRect((r[0]+r[1])/2,(r[2]+r[3])/2,z+0.015,r[1]-r[0],r[3]-r[2],0.02);}
+function hiFront(r,u){const z=u.face==='N'?u.z0-0.015:u.z1+0.015;hiRect((r[0]+r[1])/2,(r[2]+r[3])/2,z,r[1]-r[0],r[3]-r[2],0.02);}
 
 // face = {el, kind:'front'|'side'|'top', r:[a,b,c,d], idx}
 function faceAt(h){
@@ -423,20 +504,21 @@ function cardShell(title,sub,rows,note,zoom){
   card.querySelector('#zoomSel').onclick=zoom;
   card.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
-function zoomTo(cx,cy,cz,w,h){V.sel=[[-0.25,0.12,1],[cx,cy,cz],Math.max(w,4)*1.8,Math.max(h,4)*1.5];go('sel');}
+function zoomTo(cx,cy,cz,w,h,face){V.sel=[[face==='N'?0.25:-0.25,0.12,face==='N'?-1:1],[cx,cy,cz],Math.max(w,4)*1.8,Math.max(h,4)*1.5];go('sel');}
 function selectFace(f){
   hiClear();if(!f)return;const u=f.el.userData,[a,b,c,d]=f.r,L=b-a,Hh=d-c,area=f.kind==='front'||f.kind==='side'?dec(L)*dec(Hh):dec(L)*dec(d-c),assumed=(u.z1-u.z0)>3,band=u.kind==='frame';
   let title=u.name,sub,rows='',note=u.note||'';
   if(f.kind==='front'){
-    hiFront(f.r,u.z1);
+    hiFront(f.r,u);
     const n=u.pieces.length,tot=u.pieces.reduce((s,r)=>s+dec(r[1]-r[0])*dec(r[3]-r[2]),0);
     sub=(u.kind==='glass'||u.kind==='door')?u.type+' (clear opening size)':(n>1?`Front face – visible piece ${f.idx+1} of ${n}`:'Front face – visible part');
     rows=(band?r2('Status','Readymade band – not plaster'):'')+r2('Length (L)',fi(L)+' = '+df(L),mm(L))+r2('Height (H)',fi(Hh)+' = '+df(Hh),mm(Hh))+r2('L × H',`${dec(L).toFixed(3)} × ${dec(Hh).toFixed(3)} = ${area.toFixed(2)} sq ft`,(area*0.092903).toFixed(2)+' sq m')
-      +r2('From left edge',`${fi(a)} to ${fi(b)}`)+r2('Levels above ground',`${fi(c)} to ${fi(d)}`)
-      +(u.kind==='glass'||u.kind==='door'?'':r2('Surface stands',u.z1>0.005?fi(u.z1)+' forward of wall':'on main wall face'))
+      +r2('Face',u.face==='N'?'North (rear)':'South (front)')
+      +r2('From left edge',u.face==='N'?`${fi(XN-b)} to ${fi(XN-a)} (north drawing)`:`${fi(a)} to ${fi(b)}`)+r2('Levels above ground',`${fi(c)} to ${fi(d)}`)
+      +(u.kind==='glass'||u.kind==='door'?'':(()=>{const pr=u.face==='N'?ZB-u.z0:u.z1;return r2('Surface stands',pr>0.005?fi(pr)+' forward of wall':'on main wall face');})())
       +(n>1?r2(`All ${n} visible pieces`,tot.toFixed(2)+' sq ft'):'');
     lastTxt=`${u.name}${n>1?` (piece ${f.idx+1} of ${n})`:''}: L ${fi(L)} × H ${fi(Hh)} = ${area.toFixed(2)} sq ft; ${fi(a)} to ${fi(b)} from left edge; levels ${fi(c)} to ${fi(d)}`;
-    zoomFn=()=>zoomTo((a+b)/2,(c+d)/2,u.z1,L,Hh);
+    zoomFn=()=>zoomTo((a+b)/2,(c+d)/2,u.face==='N'?u.z0:u.z1,L,Hh,u.face);
   }else if(f.kind==='side'){
     hiRect(f.x+(f.x===u.x1?0.015:-0.015),(c+d)/2,(a+b)/2,0.02,Hh,L);
     sub='Side face (return)';
@@ -457,11 +539,11 @@ function selectFace(f){
 }
 let zoomFn=null;
 function selectElement(m){
-  hiClear();const u=m.userData,ps=u.pieces;ps.forEach(r=>hiFront(r,u.z1));
+  hiClear();const u=m.userData,ps=u.pieces;ps.forEach(r=>hiFront(r,u));
   const tot=ps.reduce((s,r)=>s+dec(r[1]-r[0])*dec(r[3]-r[2]),0);
   const rows=ps.map((r,i)=>r2(`Piece ${i+1}`,`${fi(r[1]-r[0])} × ${fi(r[3]-r[2])}`,(dec(r[1]-r[0])*dec(r[3]-r[2])).toFixed(2)+' sq ft')).join('')+r2('Total visible face',tot.toFixed(2)+' sq ft',(tot*0.092903).toFixed(2)+' sq m');
   lastTxt=`${u.name}: `+ps.map((r,i)=>`piece ${i+1} ${fi(r[1]-r[0])} × ${fi(r[3]-r[2])}`).join('; ')+`; total ${tot.toFixed(2)} sq ft`;
-  cardShell(u.name,`${ps.length} visible front face piece${ps.length>1?'s':''} (L × H, top to bottom)`,rows,u.note,()=>zoomTo((u.x0+u.x1)/2,(u.y0+u.y1)/2,u.z1,u.x1-u.x0,u.y1-u.y0));
+  cardShell(u.name,`${ps.length} visible front face piece${ps.length>1?'s':''} (L × H, top to bottom)`,rows,u.note,()=>zoomTo((u.x0+u.x1)/2,(u.y0+u.y1)/2,u.face==='N'?u.z0:u.z1,u.x1-u.x0,u.y1-u.y0,u.face));
 }
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
 function hit(e){const r=renderer.domElement.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
@@ -476,7 +558,7 @@ renderer.domElement.addEventListener('pointermove',e=>{if(e.buttons||e.pointerTy
     tip.style.transform=`translate(${Math.min(e.clientX-r.left+14,r.width-tip.offsetWidth-6)}px,${e.clientY-r.top+16}px)`;}else tip.style.display='none';});
 renderer.domElement.addEventListener('pointerleave',()=>tip.style.display='none');
 // quick select
-const Q=['Strip X – outer band (1\'-2")','Strip X – inner band (1\'-0")','Tall block wall (left section)','Upper panel (9\'-0½" × 6\'-10")','Upper wall above ledge','Tower panel (+8")','Tower window column','Pier left of centre block (1\'-0")','Centre block wall (inside frame)','Centre panel (+8")','Side pier (2\'-0")','Side wall panel (4\'-1")','Garage panel (+4")','Garage end pier (1\'-2")','Plinth band'];
+const Q=['Strip X – outer band (1\'-2")','Strip X – inner band (1\'-0")','Tall block wall (left section)','Upper panel (9\'-0½" × 6\'-10")','Upper wall above ledge','Tower panel (+8")','Tower window column','Pier left of centre block (1\'-0")','Centre block wall (inside frame)','Centre panel (+8")','Side pier (2\'-0")','Side wall panel (4\'-1")','Garage panel (+4")','Garage end pier (1\'-2")','Plinth band','North A – panel (+4")','North B – wall inside band','North B – recess panel (13\'-6" × 19\'-9")','North B – pier (1\'-4")','North C – wall','North stair tower – panel (+8", 9\'-4")','North stair tower – grid panel (8\'-4")','North window column – panel (+8", 9\'-3")','North C – pier (1\'-0") next to B','North C – end pier (1\'-0")'];
 const qd=document.getElementById('quick');qd.innerHTML=Q.map((n,i)=>`<button data-i="${i}"></button>`).join('');
 qd.querySelectorAll('button').forEach(b=>b.textContent=Q[+b.dataset.i]);
 qd.addEventListener('click',e=>{const b=e.target.closest('button');if(b)selectElement(byName[Q[+b.dataset.i]]);});
@@ -495,7 +577,7 @@ function setSun(){const t=sunI.value/100,hr=6+t*12,az=(-0.5+t)*Math.PI*0.9,el=Ma
   const hh=Math.floor(hr),m=Math.round((hr-hh)*4)%4*15;sunV.textContent=((hh+11)%12+1)+(m?':'+m:'')+(hh<12?' am':' pm');}
 sunI.addEventListener('input',setSun);setSun();
 // ---- views (direction, target, width and height to fit) ----
-const V={front:[[0,0.05,1],[40.4,19,0],92,44],angle:[[-0.62,0.3,0.72],[40,16,0],94,46],side:[[0.86,0.16,0.48],[56,14,-6],72,42],top:[[0,1,0.2],[40.4,0,-8],96,60],x:[[-0.55,0.12,0.82],[2,30,0],14,20]};
+const V={front:[[0,0.05,1],[40.4,19,0],92,44],angle:[[-0.62,0.3,0.72],[40,16,0],94,46],side:[[0.86,0.16,0.48],[56,14,-6],72,42],top:[[0,1,0.2],[40.4,0,-8],96,60],x:[[-0.55,0.12,0.82],[2,30,0],14,20],north:[[0,0.05,-1],[40.4,19,-40],92,44],rear:[[0.6,0.3,-0.75],[40,16,-40],94,46]};
 function fit(k){const [d,t,w,h]=V[k],vf=cam.fov*Math.PI/360,hf=Math.atan(Math.tan(vf)*cam.aspect);
   const dist=Math.max(h/2/Math.tan(vf),w/2/Math.tan(hf))*1.06+4,n=new THREE.Vector3(...d).normalize();
   return [new THREE.Vector3(...t).addScaledVector(n,dist),new THREE.Vector3(...t)];}
@@ -512,7 +594,7 @@ function tick(now){
     cam.position.lerpVectors(fly.p0,fly.p1,e);ctl.target.lerpVectors(fly.t0,fly.t1,e);if(k>=1)fly=null;}
   ctl.update();renderer.render(scene,cam);
   const w=view.clientWidth,h=view.clientHeight,dist=cam.position.distanceTo(ctl.target);
-  for(const l of labels){if(!st[l.grp])continue;v3.copy(l.p).project(cam);const vis=v3.z<1&&Math.abs(v3.x)<1.05&&Math.abs(v3.y)<1.05&&!(l.grp==='wins'&&dist>170);
+  for(const l of labels){if(!st[l.grp])continue;const facing=l.side>0?cam.position.z>l.p.z:cam.position.z<l.p.z;v3.copy(l.p).project(cam);const vis=facing&&v3.z<1&&Math.abs(v3.x)<1.05&&Math.abs(v3.y)<1.05&&!(l.grp==='wins'&&dist>170);
     l.d.style.visibility=vis?'visible':'hidden';if(vis)l.d.style.transform=`translate(${(v3.x+1)/2*w}px,${(1-v3.y)/2*h}px) translate(-50%,-50%)`;}
   requestAnimationFrame(tick);
 }
