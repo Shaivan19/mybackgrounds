@@ -52,6 +52,7 @@ button{font:inherit;color:inherit}
 .view canvas.hov{cursor:pointer}
 .lab{position:absolute;left:0;top:0;pointer-events:none;font:700 12px Archivo,sans-serif;padding:2px 6px;border-radius:3px;white-space:nowrap;background:rgba(255,255,255,.92);color:#1b1e22;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .lab.w{background:rgba(27,30,34,.82);color:#fff;font-weight:600}
+.lab.sr{background:#ff5a1f;color:#fff;font-size:11px;padding:1px 4px}
 .views{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 24px);z-index:2}
 .views button,.tog button,.quick button,.act{min-height:40px;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;font-size:14px}
 .views button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -109,6 +110,7 @@ td b{font-family:Archivo;font-size:15px}
       <button data-t="wins" aria-pressed="true">Window sizes</button>
       <button data-t="x" aria-pressed="false">Highlight strip X</button>
       <button data-t="glass" aria-pressed="true">Glass</button>
+      <button data-t="sr" aria-pressed="false">Sr No (south)</button>
     </div>
     <div class="row"><label for="sun">Sun</label><input id="sun" type="range" min="0" max="100" value="36"><span id="sunv">10 am</span></div>
 
@@ -534,7 +536,7 @@ for(const m of picks){const k=m.userData.kind;m.userData.pieces=(k==='glass'||k=
 // ---- takeoff from the model (1" = 0.083 ft) ----
 const pa=ps=>ps.reduce((s,r)=>s+dec(r[1]-r[0])*dec(r[3]-r[2]),0);
 // Rule 1: a piece narrower than 12" is measured by its longest side in running feet (rft), not sq ft.
-const THIN=r=>Math.min(r[1]-r[0],r[3]-r[2])<0.995;
+const THIN=r=>Math.min(dec(r[1]-r[0]),dec(r[3]-r[2]))<0.999;   // same test as the Excel sheet: rounded size under 1'-0"
 const pv=r=>THIN(r)?{rft:Math.max(dec(r[1]-r[0]),dec(r[3]-r[2])),sq:0}:{rft:0,sq:dec(r[1]-r[0])*dec(r[3]-r[2])};
 const psq=ps=>ps.reduce((s,r)=>s+pv(r).sq,0),prf=ps=>ps.reduce((s,r)=>s+pv(r).rft,0);
 // Rule 2: window / door edges are plastered on 3 surfaces (inner, reveal, outer).
@@ -550,6 +552,13 @@ for(const m of picks){const u=m.userData;if(u.y1<=P+1e-3)continue;const T=TT[u.f
   else if(u.kind==='slat'){T.slat+=psq(u.pieces);T.slatR+=prf(u.pieces);}
   else if(u.kind==='jaali')T.jaali+=pa(u.pieces);
   else if(u.kind==='glass'||u.kind==='door'){T.open+=pa(u.pieces);const e=edgeRft(u);T.edge+=e.tot;if(e.door)T.nd++;else T.nw++;}}
+// ---- Sr No for every SOUTH plaster item (same numbers as the Excel sheet) ----
+const SR=[];{let n=0;
+ for(const m of picks){const u=m.userData;if(u.face||u.site||u.y1<=P+1e-3||!WALL.includes(u.kind))continue;
+   u.sr=u.pieces.map((r,i)=>{n++;SR.push({sr:n,name:u.name,type:u.type,kind:u.kind,i:i+1,n:u.pieces.length,r,z:u.z1});return n;});}
+ for(const m of picks){const u=m.userData;if(u.face||u.site||!(u.kind==='glass'||u.kind==='door'))continue;
+   n++;u.srE=n;SR.push({sr:n,name:u.name,type:u.type,kind:u.kind,open:1,door:ISDOOR(u),r:[u.x0,u.x1,u.y0,u.y1],z:u.z1});}}
+window.__SR=SR;
 const f2=v=>v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const rowsT=[['<b>PLASTER – area (pieces 12" and wider), sq ft</b>','wall',1],['… of which site-made bands 12"+ wide, sq ft','sband'],
  ['<b>PLASTER – strips under 12" wide, rft</b>','wallR',1],['… of which site-made bands (caps, sills, steps), rft','sbandR'],
@@ -638,7 +647,8 @@ function selectFace(f){
     const n=u.pieces.length,tot=u.pieces.reduce((s,r)=>s+dec(r[1]-r[0])*dec(r[3]-r[2]),0);
     sub=(u.kind==='glass'||u.kind==='door')?u.type+' (clear opening size)':(n>1?`Front face – visible piece ${f.idx+1} of ${n}`:'Front face – visible part');
     const op=u.kind==='glass'||u.kind==='door',thin=!op&&THIN(f.r),E=op?edgeRft(u):null;
-    rows=(band?r2('Status','Readymade border frame – not plaster'):u.kind==='sband'?r2('Status','Site-made band – plastered'):u.kind==='jaali'?r2('Status','Jaali screen – not plaster'):'')+r2('Length (L)',fi(L)+' = '+df(L),mm(L))+r2('Height (H)',fi(Hh)+' = '+df(Hh),mm(Hh))
+    const srNo=!u.face?(op?u.srE:(u.sr?u.sr[f.idx]:null)):null;
+    rows=(srNo?r2('Sr No (Excel)','<b>S-'+srNo+'</b>'):'')+(band?r2('Status','Readymade border frame – not plaster'):u.kind==='sband'?r2('Status','Site-made band – plastered'):u.kind==='jaali'?r2('Status','Jaali screen – not plaster'):'')+r2('Length (L)',fi(L)+' = '+df(L),mm(L))+r2('Height (H)',fi(Hh)+' = '+df(Hh),mm(Hh))
       +(thin?r2('Measured as','<b>'+dec(Math.max(L,Hh)).toFixed(2)+' rft</b> (narrower than 12")'):r2('L × H',`${dec(L).toFixed(3)} × ${dec(Hh).toFixed(3)} = ${area.toFixed(2)} sq ft`,(area*0.092903).toFixed(2)+' sq m'))
       +(op?r2(E.door?'Edge plaster (door, no bottom)':'Edge plaster (window)',`${E.W.toFixed(3)} × 3 × ${E.door?1:2} + ${E.H.toFixed(3)} × 3 × 2 = <b>${E.tot.toFixed(2)} rft</b>`):'')
       +r2('Face',{N:'North (rear)',W:'West (side)',E:'East (side)'}[u.face]||'South (front)')
@@ -669,7 +679,7 @@ let zoomFn=null;
 function selectElement(m){
   hiClear();const u=m.userData,ps=u.pieces;ps.forEach(r=>hiFront(r,u));
   const tot=psq(ps),tr=prf(ps);
-  const rows=ps.map((r,i)=>{const v=pv(r);return r2(`Piece ${i+1}`,`${fi(r[1]-r[0])} × ${fi(r[3]-r[2])}`,v.rft?v.rft.toFixed(2)+' rft':v.sq.toFixed(2)+' sq ft');}).join('')+r2('Total',`${tot.toFixed(2)} sq ft + ${tr.toFixed(2)} rft`);
+  const rows=ps.map((r,i)=>{const v=pv(r);return r2(`${u.sr?'S-'+u.sr[i]+' · ':''}Piece ${i+1}`,`${fi(r[1]-r[0])} × ${fi(r[3]-r[2])}`,v.rft?v.rft.toFixed(2)+' rft':v.sq.toFixed(2)+' sq ft');}).join('')+r2('Total',`${tot.toFixed(2)} sq ft + ${tr.toFixed(2)} rft`);
   lastTxt=`${u.name}: `+ps.map((r,i)=>`piece ${i+1} ${fi(r[1]-r[0])} × ${fi(r[3]-r[2])}`).join('; ')+`; total ${tot.toFixed(2)} sq ft + ${tr.toFixed(2)} rft`;
   cardShell(u.name,`${ps.length} visible front face piece${ps.length>1?'s':''} (L × H, top to bottom)`,rows,u.note,()=>ISX(u)?zoomTo(u.x0,(u.y0+u.y1)/2,(u.z0+u.z1)/2,u.z1-u.z0,u.y1-u.y0,u.face):zoomTo((u.x0+u.x1)/2,(u.y0+u.y1)/2,u.face==='N'?u.z0:u.z1,u.x1-u.x0,u.y1-u.y0,u.face));
 }
@@ -691,8 +701,10 @@ const qd=document.getElementById('quick');qd.innerHTML=Q.map((n,i)=>`<button dat
 qd.querySelectorAll('button').forEach(b=>b.textContent=Q[+b.dataset.i]);
 qd.addEventListener('click',e=>{const b=e.target.closest('button');if(b)selectElement(byName[Q[+b.dataset.i]]);});
 
+// Sr No labels on the south face
+for(const e of SR){const [a,b,c,d]=e.r;label('S-'+e.sr,[(a+b)/2,(c+d)/2,e.z+0.35],'sr','sr');}
 // ---- toggles ----
-const st={dims:true,wins:true,x:false,glass:true};
+const st={dims:true,wins:true,x:false,glass:true,sr:false};
 function apply(){dimGroup.visible=st.dims;
   for(const m of picks){const u=m.userData;if(u.x)m.material=st.x?xHi:mat.xband;if(u.kind==='glass')m.visible=st.glass;}
   for(const l of labels)l.d.style.display=st[l.grp]?'':'none';}
