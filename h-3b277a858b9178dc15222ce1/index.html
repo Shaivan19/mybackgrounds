@@ -558,6 +558,9 @@ const SR=[];{let n=0;
    u.sr=u.pieces.map((r,i)=>{n++;SR.push({sr:n,name:u.name,type:u.type,kind:u.kind,i:i+1,n:u.pieces.length,r,z:u.z1});return n;});}
  for(const m of picks){const u=m.userData;if(u.face||u.site||!(u.kind==='glass'||u.kind==='door'))continue;
    n++;u.srE=n;SR.push({sr:n,name:u.name,type:u.type,kind:u.kind,open:1,door:ISDOOR(u),r:[u.x0,u.x1,u.y0,u.y1],z:u.z1});}}
+{const G={};for(const m of picks){const u=m.userData;if(!u.srE)continue;const k=dec(u.x1-u.x0)+'|'+dec(u.y1-u.y0)+'|'+ISDOOR(u);(G[k]=G[k]||[]).push(u);}
+ for(const k in G){const g=G[k],u0=g[0];const t=fi(u0.x1-u0.x0)+' × '+fi(u0.y1-u0.y0)+' × '+g.length+(g.length>1?' nos':' no');
+   for(const u of g)u.grp=t+' ('+g.map(v=>'S-'+v.srE).join(', ')+')';}}
 window.__SR=SR;
 const f2=v=>v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const rowsT=[['<b>PLASTER – area (pieces 12" and wider), sq ft</b>','wall',1],['… of which site-made bands 12"+ wide, sq ft','sband'],
@@ -648,7 +651,7 @@ function selectFace(f){
     sub=(u.kind==='glass'||u.kind==='door')?u.type+' (clear opening size)':(n>1?`Front face – visible piece ${f.idx+1} of ${n}`:'Front face – visible part');
     const op=u.kind==='glass'||u.kind==='door',thin=!op&&THIN(f.r),E=op?edgeRft(u):null;
     const srNo=!u.face?(op?u.srE:(u.sr?u.sr[f.idx]:null)):null;
-    rows=(srNo?r2('Sr No (Excel)','<b>S-'+srNo+'</b>'):'')+(band?r2('Status','Readymade border frame – not plaster'):u.kind==='sband'?r2('Status','Site-made band – plastered'):u.kind==='jaali'?r2('Status','Jaali screen – not plaster'):'')+r2('Length (L)',fi(L)+' = '+df(L),mm(L))+r2('Height (H)',fi(Hh)+' = '+df(Hh),mm(Hh))
+    rows=(srNo?r2('Sr No (Excel)','<b>S-'+srNo+'</b>'):'')+(op&&u.grp?r2('Excel deduction',u.grp):'')+(band?r2('Status','Readymade border frame – not plaster'):u.kind==='sband'?r2('Status','Site-made band – plastered'):u.kind==='jaali'?r2('Status','Jaali screen – not plaster'):'')+r2('Length (L)',fi(L)+' = '+df(L),mm(L))+r2('Height (H)',fi(Hh)+' = '+df(Hh),mm(Hh))
       +(thin?r2('Measured as','<b>'+dec(Math.max(L,Hh)).toFixed(2)+' rft</b> (narrower than 12")'):r2('L × H',`${dec(L).toFixed(3)} × ${dec(Hh).toFixed(3)} = ${area.toFixed(2)} sq ft`,(area*0.092903).toFixed(2)+' sq m'))
       +(op?r2(E.door?'Edge plaster (door, no bottom)':'Edge plaster (window)',`${E.W.toFixed(3)} × 3 × ${E.door?1:2} + ${E.H.toFixed(3)} × 3 × 2 = <b>${E.tot.toFixed(2)} rft</b>`):'')
       +r2('Face',{N:'North (rear)',W:'West (side)',E:'East (side)'}[u.face]||'South (front)')
