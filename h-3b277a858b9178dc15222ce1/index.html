@@ -561,6 +561,9 @@ const SR=[];{let n=0;
 {const G={};for(const m of picks){const u=m.userData;if(!u.srE)continue;const k=dec(u.x1-u.x0)+'|'+dec(u.y1-u.y0)+'|'+ISDOOR(u);(G[k]=G[k]||[]).push(u);}
  for(const k in G){const g=G[k],u0=g[0];const t=fi(u0.x1-u0.x0)+' × '+fi(u0.y1-u0.y0)+' × '+g.length+(g.length>1?' nos':' no');
    for(const u of g)u.grp=t+' ('+g.map(v=>'S-'+v.srE).join(', ')+')';}}
+{const G={};for(const e of SR){if(e.kind!=='groove')continue;const k=dec(e.r[1]-e.r[0])+'|'+dec(e.r[3]-e.r[2]);(G[k]=G[k]||[]).push(e);}
+ for(const k in G){const g=G[k];if(g.length<2)continue;const e0=g[0];const t=fi(e0.r[1]-e0.r[0])+' × '+fi(e0.r[3]-e0.r[2])+' × '+g.length+' nos ('+g.map(v=>'S-'+v.sr).join(', ')+')';
+   for(const m of picks){const u=m.userData;if(u.kind==='groove'&&u.sr&&g.some(v=>u.sr.includes(v.sr)))u.grp=t;}}}
 window.__SR=SR;
 const f2=v=>v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const rowsT=[['<b>PLASTER – area (pieces 12" and wider), sq ft</b>','wall',1],['… of which site-made bands 12"+ wide, sq ft','sband'],
@@ -651,7 +654,7 @@ function selectFace(f){
     sub=(u.kind==='glass'||u.kind==='door')?u.type+' (clear opening size)':(n>1?`Front face – visible piece ${f.idx+1} of ${n}`:'Front face – visible part');
     const op=u.kind==='glass'||u.kind==='door',thin=!op&&THIN(f.r),E=op?edgeRft(u):null;
     const srNo=!u.face?(op?u.srE:(u.sr?u.sr[f.idx]:null)):null;
-    rows=(srNo?r2('Sr No (Excel)','<b>S-'+srNo+'</b>'):'')+(op&&u.grp?r2('Excel deduction',u.grp):'')+(band?r2('Status','Readymade border frame – not plaster'):u.kind==='sband'?r2('Status','Site-made band – plastered'):u.kind==='jaali'?r2('Status','Jaali screen – not plaster'):'')+r2('Length (L)',fi(L)+' = '+df(L),mm(L))+r2('Height (H)',fi(Hh)+' = '+df(Hh),mm(Hh))
+    rows=(srNo?r2('Sr No (Excel)','<b>S-'+srNo+'</b>'):'')+(u.grp&&!u.face?r2(op?'Excel deduction':'Excel group',u.grp):'')+(band?r2('Status','Readymade border frame – not plaster'):u.kind==='sband'?r2('Status','Site-made band – plastered'):u.kind==='jaali'?r2('Status','Jaali screen – not plaster'):'')+r2('Length (L)',fi(L)+' = '+df(L),mm(L))+r2('Height (H)',fi(Hh)+' = '+df(Hh),mm(Hh))
       +(thin?r2('Measured as','<b>'+dec(Math.max(L,Hh)).toFixed(2)+' rft</b> (narrower than 12")'):r2('L × H',`${dec(L).toFixed(3)} × ${dec(Hh).toFixed(3)} = ${area.toFixed(2)} sq ft`,(area*0.092903).toFixed(2)+' sq m'))
       +(op?r2(E.door?'Edge plaster (door, no bottom)':'Edge plaster (window)',`${E.W.toFixed(3)} × 3 × ${E.door?1:2} + ${E.H.toFixed(3)} × 3 × 2 = <b>${E.tot.toFixed(2)} rft</b>`):'')
       +r2('Face',{N:'North (rear)',W:'West (side)',E:'East (side)'}[u.face]||'South (front)')
