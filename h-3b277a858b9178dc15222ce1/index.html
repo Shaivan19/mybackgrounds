@@ -34,7 +34,7 @@ button{font:inherit;color:inherit}
 </style>
 <header class="top">
   <div>
-    <h1>South, north and west elevations: wall plaster takeoff in 3D</h1>
+    <h1>South, north, west and east elevations: wall plaster takeoff in 3D</h1>
     <p>Click any surface to read the exact size of that one visible face (L × H), down to the smallest strip between frames. Drag to orbit, scroll or pinch to zoom, right-drag to pan.</p>
   </div>
   <div class="big">
@@ -98,6 +98,8 @@ td b{font-family:Archivo;font-size:15px}
       <button data-v="rear" aria-pressed="false">North 3/4</button>
       <button data-v="west" aria-pressed="false">West</button>
       <button data-v="westq" aria-pressed="false">West 3/4</button>
+      <button data-v="east" aria-pressed="false">East</button>
+      <button data-v="eastq" aria-pressed="false">East 3/4</button>
     </div>
     <div class="tip" id="tip"></div>
     <div class="hint">Click any face to get its L × H</div>
@@ -115,6 +117,7 @@ td b{font-family:Archivo;font-size:15px}
       <button data-t="glass" aria-pressed="true">Glass</button>
       <button data-t="bill" aria-pressed="false">Bill numbers (south + north)</button>
       <button data-t="bc" aria-pressed="true">Bill colours (south + north)</button>
+      <button id="evbtn" aria-pressed="true">East: version 2 (bottom drawing)</button>
     </div>
     <div class="row"><label for="sun">Sun</label><input id="sun" type="range" min="0" max="100" value="36"><span id="sunv">10 am</span></div>
 
@@ -326,7 +329,7 @@ E('Garage panel (+4")','Recessed panel with door and glass',63.61,78.61,0,12.83,
 win('Window W5 – garage glass, left',64.27,67.27,0.42,8.16,0.45,1);
 win('Door D1 – main door',68.36,73.85,0.42,8.16,0.45,1,'door');
 win('Window W5 – garage glass, right',74.94,77.94,0.42,8.16,0.45,1);
-E('Garage end pier (1\'-2")','Plastered pier',79.77,80.94,0,GT,-3,0,'plaster');
+E('Garage end pier (1\'-2")','Plastered pier',79.77,80.94,0,GT,0.34,1.51,'plaster');
 E('Garage parapet block','Parapet block (plastered)',78.86,80.35,GT,14.08,-1,0.42,'plaster');
 for(let s=0;s<3;s++)el(`Entrance step ${s+1}`,'Step (stone)',64.10,78.11,0,(P+0.08)*(3-s)/3,0.45+s*0.95,1.4+s*0.95,'stone');
 
@@ -456,6 +459,414 @@ Wp(36.73,'West – centre parapet block','Parapet block (plastered)',42.167,44.1
 [6.75,10.75,17.083,21.083].forEach((h,i)=>{Wp(35.73,`West centre 1" groove ${i+1} – part 1`,'Groove line (1" = 0.083 ft)',40.145,42.952,h,h+1/12,-0.012,0.02,'groove');
   Wp(36.73,`West centre 1" groove ${i+1} – part 2`,'Groove line (1" = 0.083 ft)',42.952,44.17,h,h+1/12,-0.012,0.02,'groove');});
 
+
+// ================= EAST FACE – two versions (east PDF: version 1 = top drawing, version 2 = bottom drawing) =================
+// xe = feet from the east drawing's left edge (south end). xe 1.0 = centre block front (z 5.03), xe 14.0 = garage front (z −7.97),
+// xe 44.0 = north wall (z −37.97): z = 6.03 − xe. Heights are from ground, as on the drawing.
+const ZE=xe=>6.03-xe,XEG=79.77,XEC1=56.36,XEC2=63.35,XET=45.56;
+const Ep=(v,pl,name,type,a,b,y0,y1,p0,p1,kind,o={})=>el(name,type,pl+p0,pl+p1,y0,y1,ZE(b),ZE(a),kind,Object.assign({face:'E',ev:v},o));
+function winE(v,pl,name,a,b,y0,y1,p,panes,kind='glass',mull){
+  const g=Ep(v,pl,name,kind==='door'?'Door opening':'Window opening',a,b,y0,y1,p-0.14,p+0.02,kind),z0=ZE(b),z1=ZE(a),x=pl+p;
+  const f=0.17,r=[[z0,z1,y0,y0+f],[z0,z1,y1-f,y1],[z0,z0+f,y0,y1],[z1-f,z1,y0,y1]];
+  const ms=mull?mull.map(ZE):[...Array(Math.max(panes-1,0))].map((_,i)=>z0+(z1-z0)*(i+1)/panes);
+  for(const c of ms)r.push([c-0.06,c+0.06,y0,y1]);
+  for(const [p1,q,s1,t] of r){const m=el('','',x,x+0.1,s1,t,p1,q,'dark',{face:'E',ev:v});m.userData.ref=g;picks.push(m);}
+  wins.push(g);return g;}
+// version 1 only: top floor over the centre block 4 ft forward, and the tower at the north end (tower depth not drawn: 8 ft assumed)
+el('','',35.23,45.56,CH,Y(33.27),0.02,5.03,'plaster',{face:'E',ev:1});
+el('','',XEG-8,XEG-0.02,0,35.68,ZE(53.18),ZE(45.19),'plaster',{face:'E',ev:1});
+el('East tower plinth (V1)','Base / plinth (stone finish)',XEG-8,XEG+1.4,0,1.24,ZE(53.36),ZE(45.19),'stone',{face:'E',ev:1});
+// both versions: garage end pier at the north-east corner (east drawing; 1'-2" like the south-east one)
+el('East – garage end pier, north (1\'-2")','Plastered pier (east drawing)',XEG,XEG+1.17,0,15.0,ZE(45.51),ZE(44.35),'plaster',{face:'E'});
+// ---------- east version 1 ----------
+Ep(1,XEC1,'East – centre front band side (1\'-0") (V1)','Readymade band (side)',0.0,1.0,1.24,25.34,-0.02,0.02,'frame');
+Ep(1,XEC1,'East – centre block side wall (V1)','Flat plastered wall',1.0,14.0,1.24,25.34,-0.02,0,'plaster');
+Ep(1,XEC1,'East – centre parapet block (V1)','Parapet block (plastered)',1.0,3.0,25.34,25.67,-1.0,0.3,'plaster');
+Ep(1,XEC1,'East centre frame – left band, step 1 (V1)','Stepped frame band (readymade)',2.0,2.24,1.24,25.34,-0.02,0.42,'frame');
+Ep(1,XEC1,'East centre frame – right band, step 1 (V1)','Stepped frame band (readymade)',12.74,12.99,1.24,25.34,-0.02,0.42,'frame');
+Ep(1,XEC1,'East centre frame – top band, step 1 (V1)','Stepped parapet band (readymade)',2.24,12.74,25.09,25.34,-0.02,0.42,'frame');
+Ep(1,XEC1,'East centre frame – left band, step 2 (V1)','Stepped frame band (readymade)',2.24,2.41,1.24,25.09,-0.02,0.33,'frame');
+Ep(1,XEC1,'East centre frame – right band, step 2 (V1)','Stepped frame band (readymade)',12.58,12.74,1.24,25.09,-0.02,0.33,'frame');
+Ep(1,XEC1,'East centre frame – top band, step 2 (V1)','Stepped parapet band (readymade)',2.41,12.58,24.93,25.09,-0.02,0.33,'frame');
+Ep(1,XEC1,'East centre frame – left band, step 3 (V1)','Stepped frame band (readymade)',2.41,2.58,1.24,24.93,-0.02,0.25,'frame');
+Ep(1,XEC1,'East centre frame – right band, step 3 (V1)','Stepped frame band (readymade)',12.41,12.58,1.24,24.93,-0.02,0.25,'frame');
+Ep(1,XEC1,'East centre frame – top band, step 3 (V1)','Stepped parapet band (readymade)',2.58,12.41,24.76,24.93,-0.02,0.25,'frame');
+Ep(1,XEC1,'East centre frame – left band, step 4 (V1)','Stepped frame band (readymade)',2.58,2.74,1.24,24.76,-0.02,0.17,'frame');
+Ep(1,XEC1,'East centre frame – right band, step 4 (V1)','Stepped frame band (readymade)',12.24,12.41,1.24,24.76,-0.02,0.17,'frame');
+Ep(1,XEC1,'East centre frame – top band, step 4 (V1)','Stepped parapet band (readymade)',2.74,12.24,24.59,24.76,-0.02,0.17,'frame');
+Ep(1,XEC1,'East centre frame – left band, step 5 (V1)','Stepped frame band (readymade)',2.74,2.91,1.24,24.59,-0.02,0.08,'frame');
+Ep(1,XEC1,'East centre frame – right band, step 5 (V1)','Stepped frame band (readymade)',12.08,12.24,1.24,24.59,-0.02,0.08,'frame');
+Ep(1,XEC1,'East centre frame – top band, step 5 (V1)','Stepped parapet band (readymade)',2.91,12.08,24.43,24.59,-0.02,0.08,'frame');
+Ep(1,XEC1,'East door surround – left pier (+12") (V1)','Door surround band (10")',4.16,5.0,1.24,22.01,-0.02,1.0,'sband');
+Ep(1,XEC1,'East door surround – right pier (+12") (V1)','Door surround band (10")',9.99,10.82,1.24,22.01,-0.02,1.0,'sband');
+Ep(1,XEC1,'East door cap (+14", 7\'-2") (V1)','Projecting cap',3.91,11.08,22.01,22.34,-0.02,1.17,'frame');
+Ep(1,XEC1,'East tall door – frame (+2") (V1)','Door frame (wood)',5.0,9.99,1.24,22.01,-0.02,0.17,'door');
+Ep(1,XEC1,'East tall door – lower leaf (V1)','Door leaf (wood)',5.33,9.66,1.24,11.01,-0.02,0.22,'door');
+Ep(1,XEC1,'East tall door – upper leaf (V1)','Door leaf (wood)',5.33,9.66,12.5,22.01,-0.02,0.22,'door');
+Ep(1,XEC1,'East tall door – moulding 1 (1.24) (V1)','Door moulding (wood)',5.5600000000000005,9.43,1.47,10.78,-0.02,0.24,'door');
+Ep(1,XEC1,'East tall door – moulding 2 (1.24) (V1)','Door moulding (wood)',5.73,9.26,1.6400000000000001,10.61,-0.02,0.25,'door');
+Ep(1,XEC1,'East tall door – moulding 3 (1.24) (V1)','Door moulding (wood)',5.9,9.09,1.81,10.44,-0.02,0.26,'door');
+Ep(1,XEC1,'East tall door – moulding 1 (12.5) (V1)','Door moulding (wood)',5.5600000000000005,9.43,12.73,21.78,-0.02,0.24,'door');
+Ep(1,XEC1,'East tall door – moulding 2 (12.5) (V1)','Door moulding (wood)',5.73,9.26,12.9,21.610000000000003,-0.02,0.25,'door');
+Ep(1,XEC1,'East tall door – moulding 3 (12.5) (V1)','Door moulding (wood)',5.9,9.09,13.07,21.44,-0.02,0.26,'door');
+Ep(1,XEC1,'East tall door – middle band (+12") (V1)','Band between the two door leaves',5.33,9.66,11.01,12.5,-0.02,1.0,'sband');
+el('','',XEC1+0.22,XEC1+0.24,2.0,10.25,ZE(6.55),ZE(6.47),'dark',{face:'E',ev:1});
+el('','',XEC1+0.22,XEC1+0.24,2.0,10.25,ZE(7.04),ZE(6.96),'dark',{face:'E',ev:1});
+el('','',XEC1+0.22,XEC1+0.24,2.0,10.25,ZE(7.53),ZE(7.45),'dark',{face:'E',ev:1});
+el('','',XEC1+0.22,XEC1+0.24,2.0,10.25,ZE(8.02),ZE(7.94),'dark',{face:'E',ev:1});
+el('','',XEC1+0.22,XEC1+0.24,2.0,10.25,ZE(8.51),ZE(8.43),'dark',{face:'E',ev:1});
+el('','',XEC1+0.22,XEC1+0.24,13.23,21.27,ZE(6.55),ZE(6.47),'dark',{face:'E',ev:1});
+el('','',XEC1+0.22,XEC1+0.24,13.23,21.27,ZE(7.04),ZE(6.96),'dark',{face:'E',ev:1});
+el('','',XEC1+0.22,XEC1+0.24,13.23,21.27,ZE(7.53),ZE(7.45),'dark',{face:'E',ev:1});
+el('','',XEC1+0.22,XEC1+0.24,13.23,21.27,ZE(8.02),ZE(7.94),'dark',{face:'E',ev:1});
+el('','',XEC1+0.22,XEC1+0.24,13.23,21.27,ZE(8.51),ZE(8.43),'dark',{face:'E',ev:1});
+Ep(1,XEC1,'East 1" groove 1 – centre side 1 (V1)','Groove line (1" = 0.083 ft)',1.0,2.0,2.16,2.243,0,0.012,'groove');
+Ep(1,XEC1,'East 1" groove 1 – centre side 2.91 (V1)','Groove line (1" = 0.083 ft)',2.91,4.16,2.16,2.243,0,0.012,'groove');
+Ep(1,XEC1,'East 1" groove 2 – centre side 1 (V1)','Groove line (1" = 0.083 ft)',1.0,2.0,9.33,9.413,0,0.012,'groove');
+Ep(1,XEC1,'East 1" groove 2 – centre side 2.91 (V1)','Groove line (1" = 0.083 ft)',2.91,4.16,9.33,9.413,0,0.012,'groove');
+Ep(1,XEC1,'East 1" groove 3 – centre side 1 (V1)','Groove line (1" = 0.083 ft)',1.0,2.0,12.5,12.583,0,0.012,'groove');
+Ep(1,XEC1,'East 1" groove 3 – centre side 2.91 (V1)','Groove line (1" = 0.083 ft)',2.91,4.16,12.5,12.583,0,0.012,'groove');
+Ep(1,XEC1,'East 1" groove 4 – centre side 1 (V1)','Groove line (1" = 0.083 ft)',1.0,2.0,19.92,20.003,0,0.012,'groove');
+Ep(1,XEC1,'East 1" groove 4 – centre side 2.91 (V1)','Groove line (1" = 0.083 ft)',2.91,4.16,19.92,20.003,0,0.012,'groove');
+Ep(1,XEC1,'East 1" groove 1 – centre side 10.82 (V1)','Groove line (1" = 0.083 ft)',10.82,12.08,2.16,2.243,0,0.012,'groove');
+Ep(1,XEC1,'East 1" groove 2 – centre side 10.82 (V1)','Groove line (1" = 0.083 ft)',10.82,12.08,9.59,9.673,0,0.012,'groove');
+Ep(1,XEC1,'East 1" groove 3 – centre side 10.82 (V1)','Groove line (1" = 0.083 ft)',10.82,12.08,12.5,12.583,0,0.012,'groove');
+Ep(1,XEC1,'East 1" groove 4 – centre side 10.82 (V1)','Groove line (1" = 0.083 ft)',10.82,12.08,19.92,20.003,0,0.012,'groove');
+Ep(1,XEG,'East – garage wall (V1)','Flat plastered wall',13.66,44.35,1.24,15.0,-0.02,0,'plaster');
+Ep(1,XEG,'East garage frame – left band, step 1 (V1)','Stepped frame band (readymade)',13.66,13.91,1.24,15.0,-0.02,0.42,'frame');
+Ep(1,XEG,'East garage frame – right band, step 1 (V1)','Stepped frame band (readymade)',44.1,44.35,1.24,15.0,-0.02,0.42,'frame');
+Ep(1,XEG,'East garage frame – top band, step 1 (V1)','Stepped parapet band (readymade)',13.91,44.1,14.75,15.0,-0.02,0.42,'frame');
+Ep(1,XEG,'East garage frame – left band, step 2 (V1)','Stepped frame band (readymade)',13.91,14.08,1.24,14.75,-0.02,0.33,'frame');
+Ep(1,XEG,'East garage frame – right band, step 2 (V1)','Stepped frame band (readymade)',43.93,44.1,1.24,14.75,-0.02,0.33,'frame');
+Ep(1,XEG,'East garage frame – top band, step 2 (V1)','Stepped parapet band (readymade)',14.08,43.93,14.59,14.75,-0.02,0.33,'frame');
+Ep(1,XEG,'East garage frame – left band, step 3 (V1)','Stepped frame band (readymade)',14.08,14.24,1.24,14.59,-0.02,0.25,'frame');
+Ep(1,XEG,'East garage frame – right band, step 3 (V1)','Stepped frame band (readymade)',43.77,43.93,1.24,14.59,-0.02,0.25,'frame');
+Ep(1,XEG,'East garage frame – top band, step 3 (V1)','Stepped parapet band (readymade)',14.24,43.77,14.42,14.59,-0.02,0.25,'frame');
+Ep(1,XEG,'East garage frame – left band, step 4 (V1)','Stepped frame band (readymade)',14.24,14.41,1.24,14.42,-0.02,0.17,'frame');
+Ep(1,XEG,'East garage frame – right band, step 4 (V1)','Stepped frame band (readymade)',43.59,43.77,1.24,14.42,-0.02,0.17,'frame');
+Ep(1,XEG,'East garage frame – top band, step 4 (V1)','Stepped parapet band (readymade)',14.41,43.59,14.25,14.42,-0.02,0.17,'frame');
+Ep(1,XEG,'East garage frame – left band, step 5 (V1)','Stepped frame band (readymade)',14.41,14.58,1.24,14.25,-0.02,0.08,'frame');
+Ep(1,XEG,'East garage frame – right band, step 5 (V1)','Stepped frame band (readymade)',43.43,43.59,1.24,14.25,-0.02,0.08,'frame');
+Ep(1,XEG,'East garage frame – top band, step 5 (V1)','Stepped parapet band (readymade)',14.58,43.43,14.09,14.25,-0.02,0.08,'frame');
+Ep(1,XEG,'East garage reveal strip – left (7") (V1)','Flat plastered strip',14.58,15.16,1.24,14.09,-0.02,0,'plaster');
+Ep(1,XEG,'East garage reveal strip – right (7") (V1)','Flat plastered strip',42.85,43.43,1.24,14.09,-0.02,0,'plaster');
+Ep(1,XEG,'East garage parapet block – south (V1)','Parapet block (plastered)',13.08,14.58,15.0,15.34,-1.0,0.42,'plaster');
+Ep(1,XEG,'East garage parapet block – north (V1)','Parapet block (plastered)',43.43,44.93,15.0,15.34,-1.0,0.42,'plaster');
+Ep(1,XEG,'East garage panel (+4") – slat zone (V1)','Panel (+4")',15.16,42.85,10.67,14.09,-0.02,0.33,'panel');
+Ep(1,XEG,'East garage slat 5 (7½") (V1)','Horizontal strip (+4"), plastered',15.24,42.77,10.67,11.28,0.3,0.36,'panel');
+Ep(1,XEG,'East garage slat 4 (7½") (V1)','Horizontal strip (+4"), plastered',15.24,42.77,11.37,11.99,0.3,0.36,'panel');
+Ep(1,XEG,'East garage slat 3 (7½") (V1)','Horizontal strip (+4"), plastered',15.24,42.77,12.07,12.68,0.3,0.36,'panel');
+Ep(1,XEG,'East garage slat 2 (7½") (V1)','Horizontal strip (+4"), plastered',15.24,42.77,12.77,13.39,0.3,0.36,'panel');
+Ep(1,XEG,'East garage slat 1 (7½") (V1)','Horizontal strip (+4"), plastered',15.24,42.77,13.47,14.09,0.3,0.36,'panel');
+Ep(1,XEG,'East garage bay left – left jamb (V1)','Panel (+4")',15.16,15.66,1.24,10.67,-0.02,0.33,'panel');
+Ep(1,XEG,'East garage bay left – right jamb (V1)','Panel (+4")',22.88,23.38,1.24,10.67,-0.02,0.33,'panel');
+Ep(1,XEG,'East garage bay left – head (V1)','Panel (+4")',15.66,22.88,10.01,10.67,-0.02,0.33,'panel');
+Ep(1,XEG,'East garage bay left – sill (V1)','Panel (+4")',15.66,22.88,1.24,1.82,-0.02,0.33,'panel');
+winE(1,XEG,'East Door – garage left (V1)',15.66,22.88,1.82,10.01,0.17,1,'door');
+Ep(1,XEG,'East garage bay centre – left jamb (V1)','Panel (+4")',24.89,25.39,1.24,10.67,-0.02,0.33,'panel');
+Ep(1,XEG,'East garage bay centre – right jamb (V1)','Panel (+4")',32.62,33.12,1.24,10.67,-0.02,0.33,'panel');
+Ep(1,XEG,'East garage bay centre – head (V1)','Panel (+4")',25.39,32.62,10.01,10.67,-0.02,0.33,'panel');
+Ep(1,XEG,'East garage bay centre – sill (V1)','Panel (+4")',25.39,32.62,1.24,1.82,-0.02,0.33,'panel');
+Ep(1,XEG,'East garage centre opening – frame step 1 left (V1)','Opening frame band',25.39,25.72,1.82,10.01,-0.02,0.3,'frame');
+Ep(1,XEG,'East garage centre opening – frame step 1 right (V1)','Opening frame band',32.29,32.62,1.82,10.01,-0.02,0.3,'frame');
+Ep(1,XEG,'East garage centre opening – frame step 1 top (V1)','Opening frame band',25.72,32.29,9.68,10.01,-0.02,0.3,'frame');
+Ep(1,XEG,'East garage centre opening – frame step 1 bottom (V1)','Opening frame band',25.72,32.29,1.82,2.15,-0.02,0.3,'frame');
+Ep(1,XEG,'East garage centre opening – frame step 2 left (V1)','Opening frame band',25.39,25.89,1.82,10.01,-0.02,0.27,'frame');
+Ep(1,XEG,'East garage centre opening – frame step 2 right (V1)','Opening frame band',32.12,32.62,1.82,10.01,-0.02,0.27,'frame');
+Ep(1,XEG,'East garage centre opening – frame step 2 top (V1)','Opening frame band',25.89,32.12,9.51,10.01,-0.02,0.27,'frame');
+Ep(1,XEG,'East garage centre opening – frame step 2 bottom (V1)','Opening frame band',25.89,32.12,1.82,2.3200000000000003,-0.02,0.27,'frame');
+winE(1,XEG,'East Glass – garage centre (V1)',25.39,32.62,1.82,10.01,0.25,1,'glass');
+Ep(1,XEG,'East garage bay right – left jamb (V1)','Panel (+4")',34.62,35.12,1.24,10.67,-0.02,0.33,'panel');
+Ep(1,XEG,'East garage bay right – right jamb (V1)','Panel (+4")',42.35,42.85,1.24,10.67,-0.02,0.33,'panel');
+Ep(1,XEG,'East garage bay right – head (V1)','Panel (+4")',35.12,42.35,10.01,10.67,-0.02,0.33,'panel');
+Ep(1,XEG,'East garage bay right – sill (V1)','Panel (+4")',35.12,42.35,1.24,1.82,-0.02,0.33,'panel');
+winE(1,XEG,'East Door – garage right (V1)',35.12,42.35,1.82,10.01,0.17,1,'door');
+Ep(1,XEG,'East garage pier between bays – south (V1)','Panel (+4")',23.38,24.89,1.24,10.67,-0.02,0.33,'panel');
+Ep(1,XEG,'East garage pier between bays – north (V1)','Panel (+4")',33.12,34.62,1.24,10.67,-0.02,0.33,'panel');
+Ep(1,XEC2,'East – first floor wall (V1)','Flat plastered wall',14.0,44.0,14.99,25.34,-0.02,0,'plaster');
+Ep(1,XEC2,'East – first floor pier, south (1\'-0") (V1)','Plastered pier',13.99,14.99,14.99,25.34,-0.02,0.08,'plaster');
+Ep(1,XEC2,'East – first floor pier, north (1\'-0") (V1)','Plastered pier',43.01,44.01,14.99,25.34,-0.02,0.08,'plaster');
+Ep(1,XEC2,'East – first floor parapet block, south (V1)','Parapet block (plastered)',13.99,15.74,25.34,25.67,-1.0,0.3,'plaster');
+Ep(1,XEC2,'East – first floor parapet block, north (V1)','Parapet block (plastered)',42.27,44.01,25.34,25.67,-1.0,0.3,'plaster');
+Ep(1,XEC2,'East first floor frame – left band, step 1 (V1)','Stepped frame band (readymade)',14.99,15.49,14.99,25.34,-0.02,0.42,'frame');
+Ep(1,XEC2,'East first floor frame – right band, step 1 (V1)','Stepped frame band (readymade)',42.51,43.01,14.99,25.34,-0.02,0.42,'frame');
+Ep(1,XEC2,'East first floor frame – top band, step 1 (V1)','Stepped parapet band (readymade)',15.49,42.51,24.84,25.34,-0.02,0.42,'frame');
+Ep(1,XEC2,'East first floor frame – left band, step 2 (V1)','Stepped frame band (readymade)',15.49,15.66,14.99,24.84,-0.02,0.33,'frame');
+Ep(1,XEC2,'East first floor frame – right band, step 2 (V1)','Stepped frame band (readymade)',42.35,42.51,14.99,24.84,-0.02,0.33,'frame');
+Ep(1,XEC2,'East first floor frame – top band, step 2 (V1)','Stepped parapet band (readymade)',15.66,42.35,24.67,24.84,-0.02,0.33,'frame');
+Ep(1,XEC2,'East first floor frame – left band, step 3 (V1)','Stepped frame band (readymade)',15.66,15.83,14.99,24.67,-0.02,0.25,'frame');
+Ep(1,XEC2,'East first floor frame – right band, step 3 (V1)','Stepped frame band (readymade)',42.19,42.35,14.99,24.67,-0.02,0.25,'frame');
+Ep(1,XEC2,'East first floor frame – top band, step 3 (V1)','Stepped parapet band (readymade)',15.83,42.19,24.51,24.67,-0.02,0.25,'frame');
+Ep(1,XEC2,'East first floor frame – left band, step 4 (V1)','Stepped frame band (readymade)',15.83,15.99,14.99,24.51,-0.02,0.17,'frame');
+Ep(1,XEC2,'East first floor frame – right band, step 4 (V1)','Stepped frame band (readymade)',42.01,42.19,14.99,24.51,-0.02,0.17,'frame');
+Ep(1,XEC2,'East first floor frame – top band, step 4 (V1)','Stepped parapet band (readymade)',15.99,42.01,24.34,24.51,-0.02,0.17,'frame');
+Ep(1,XEC2,'East first floor frame – left band, step 5 (V1)','Stepped frame band (readymade)',15.99,16.16,14.99,24.34,-0.02,0.08,'frame');
+Ep(1,XEC2,'East first floor frame – right band, step 5 (V1)','Stepped frame band (readymade)',41.85,42.01,14.99,24.34,-0.02,0.08,'frame');
+Ep(1,XEC2,'East first floor frame – top band, step 5 (V1)','Stepped parapet band (readymade)',16.16,41.85,24.17,24.34,-0.02,0.08,'frame');
+Ep(1,XEC2,'East first floor window – cap (+14") (V1)','Projecting cap',17.97,38.45,21.18,21.5,-0.02,1.17,'frame');
+Ep(1,XEC2,'East first floor window – surround, left (+12") (V1)','Window surround band',18.3,19.47,12.0,21.18,-0.02,1.0,'sband');
+Ep(1,XEC2,'East first floor window – surround, right (+12") (V1)','Window surround band',36.95,38.12,12.0,21.18,-0.02,1.0,'sband');
+Ep(1,XEC2,'East first floor window – surround, head (+12") (V1)','Window surround band',19.47,36.95,20.0,21.18,-0.02,1.0,'sband');
+Ep(1,XEC2,'East first floor window – panel (+8") (V1)','Recessed panel',19.47,36.95,12.0,20.0,-0.02,0.67,'panel');
+Ep(1,XEC2,'East first floor window – surround step 1 (left) (V1)','Window surround step',18.8,18.970000000000002,12.0,20.68,-0.02,0.92,'sband');
+Ep(1,XEC2,'East first floor window – surround step 1 (right) (V1)','Window surround step',37.449999999999996,37.62,12.0,20.68,-0.02,0.92,'sband');
+Ep(1,XEC2,'East first floor window – surround step 1 (head) (V1)','Window surround step',18.970000000000002,37.449999999999996,20.509999999999998,20.68,-0.02,0.92,'sband');
+Ep(1,XEC2,'East first floor window – surround step 2 (left) (V1)','Window surround step',18.97,19.14,12.0,20.5,-0.02,0.84,'sband');
+Ep(1,XEC2,'East first floor window – surround step 2 (right) (V1)','Window surround step',37.28,37.45,12.0,20.5,-0.02,0.84,'sband');
+Ep(1,XEC2,'East first floor window – surround step 2 (head) (V1)','Window surround step',19.14,37.28,20.33,20.5,-0.02,0.84,'sband');
+Ep(1,XEC2,'East first floor window – surround step 3 (left) (V1)','Window surround step',19.14,19.310000000000002,12.0,20.34,-0.02,0.76,'sband');
+Ep(1,XEC2,'East first floor window – surround step 3 (right) (V1)','Window surround step',37.11,37.28,12.0,20.34,-0.02,0.76,'sband');
+Ep(1,XEC2,'East first floor window – surround step 3 (head) (V1)','Window surround step',19.310000000000002,37.11,20.169999999999998,20.34,-0.02,0.76,'sband');
+Ep(1,XEC2,'East first floor window – surround step 4 (left) (V1)','Window surround step',19.3,19.470000000000002,12.0,20.18,-0.02,0.7,'sband');
+Ep(1,XEC2,'East first floor window – surround step 4 (right) (V1)','Window surround step',36.949999999999996,37.12,12.0,20.18,-0.02,0.7,'sband');
+Ep(1,XEC2,'East first floor window – surround step 4 (head) (V1)','Window surround step',19.470000000000002,36.949999999999996,20.009999999999998,20.18,-0.02,0.7,'sband');
+winE(1,XEC2,'East first floor window (6 panes) (V1)',19.59,36.82,12.0,19.88,0.72,6,'glass');
+Ep(1,XEC2,'East 1" groove 1 – first floor 13.99 (V1)','Groove line (1" = 0.083 ft)',13.99,14.99,19.92,20.003,0,0.012,'groove');
+Ep(1,XEC2,'East 1" groove 1 – first floor 16.16 (V1)','Groove line (1" = 0.083 ft)',16.16,18.3,19.92,20.003,0,0.012,'groove');
+Ep(1,XEC2,'East 1" groove 1 – first floor 38.12 (V1)','Groove line (1" = 0.083 ft)',38.12,41.85,19.92,20.003,0,0.012,'groove');
+Ep(1,XEC2,'East 1" groove 1 – first floor 43.01 (V1)','Groove line (1" = 0.083 ft)',43.01,44.01,19.92,20.003,0,0.012,'groove');
+Ep(1,XEC2,'East 1" groove 1 – first floor top 16.16 (V1)','Groove line (1" = 0.083 ft)',16.16,41.85,22.84,22.923,0,0.012,'groove');
+Ep(1,XET,'East – top floor wall (V1)','Flat plastered wall',6.02,44.01,25.34,35.68,-0.02,0,'plaster');
+Ep(1,XET,'East – tall block front band side (1\'-0") (V1)','Readymade band (side)',5.02,6.02,25.34,35.68,-0.02,0.02,'frame');
+Ep(1,XET,'East – top floor pier, north (1\'-0") (V1)','Plastered pier',43.01,44.01,25.34,35.68,-0.02,0.08,'plaster');
+Ep(1,XET,'East – top floor parapet block, south (V1)','Parapet block (plastered)',6.02,7.77,35.68,36.02,-1.2,0.3,'plaster');
+Ep(1,XET,'East – top floor parapet block, north (V1)','Parapet block (plastered)',42.27,44.01,35.68,36.02,-1.2,0.3,'plaster');
+Ep(1,XET,'East top floor frame – right band, step 1 (V1)','Stepped frame band (readymade)',42.51,43.01,25.34,35.68,-0.02,0.42,'frame');
+Ep(1,XET,'East top floor frame – top band, step 1 (V1)','Stepped parapet band (readymade)',0.08,42.51,35.18,35.68,-0.02,0.42,'frame');
+Ep(1,XET,'East top floor frame – right band, step 2 (V1)','Stepped frame band (readymade)',42.35,42.51,25.34,35.18,-0.02,0.33,'frame');
+Ep(1,XET,'East top floor frame – top band, step 2 (V1)','Stepped parapet band (readymade)',0.24,42.35,35.02,35.18,-0.02,0.33,'frame');
+Ep(1,XET,'East top floor frame – right band, step 3 (V1)','Stepped frame band (readymade)',42.19,42.35,25.34,35.02,-0.02,0.25,'frame');
+Ep(1,XET,'East top floor frame – top band, step 3 (V1)','Stepped parapet band (readymade)',0.41,42.19,34.85,35.02,-0.02,0.25,'frame');
+Ep(1,XET,'East top floor frame – right band, step 4 (V1)','Stepped frame band (readymade)',42.01,42.19,25.34,34.85,-0.02,0.17,'frame');
+Ep(1,XET,'East top floor frame – top band, step 4 (V1)','Stepped parapet band (readymade)',0.58,42.01,34.68,34.85,-0.02,0.17,'frame');
+Ep(1,XET,'East top floor frame – right band, step 5 (V1)','Stepped frame band (readymade)',41.85,42.01,25.34,34.68,-0.02,0.08,'frame');
+Ep(1,XET,'East top floor frame – top band, step 5 (V1)','Stepped parapet band (readymade)',0.74,41.85,34.52,34.68,-0.02,0.08,'frame');
+Ep(1,XET,'East – top floor wall over centre block (version 1) (V1)','Flat plastered wall',1.0,5.02,25.34,34.52,-0.02,0,'plaster');
+Ep(1,XET,'East – upper band side over centre block (1\'-0") (V1)','Readymade band (side)',0.0,1.0,25.34,32.18,-0.02,0.02,'frame');
+Ep(1,XET,'East – upper ledge side (V1)','Projecting ledge (side)',-0.18,1.0,32.18,32.51,-0.02,0.25,'frame');
+Ep(1,XET,'East – parapet block over centre block (V1)','Parapet block (plastered)',1.0,2.74,35.68,36.02,-1.2,0.3,'plaster');
+winE(1,XET,'East top floor window (7\'-0" × 10\'-2") (V1)',23.88,30.65,22.0,32.18,0.1,2,'glass');
+Ep(1,XET,'East top floor window – cap (V1)','Projecting cap',23.64,30.65,32.18,32.58,-0.02,0.5,'frame');
+Ep(1,XET,'East 1" groove 1 – top floor 6.02 (V1)','Groove line (1" = 0.083 ft)',6.02,23.88,30.01,30.093,0,0.012,'groove');
+Ep(1,XET,'East 1" groove 1 – top floor 30.65 (V1)','Groove line (1" = 0.083 ft)',30.65,41.85,30.01,30.093,0,0.012,'groove');
+// ---------- east version 2 ----------
+Ep(2,XEC1,'East – centre front band side (1\'-0") (V2)','Readymade band (side)',0.0,1.0,1.24,25.34,-0.02,0.02,'frame');
+Ep(2,XEC1,'East – centre block side wall (V2)','Flat plastered wall',1.0,14.0,1.24,25.34,-0.02,0,'plaster');
+Ep(2,XEC1,'East – centre parapet block (V2)','Parapet block (plastered)',1.0,3.0,25.34,25.67,-1.0,0.3,'plaster');
+Ep(2,XEC1,'East centre frame – left band, step 1 (V2)','Stepped frame band (readymade)',2.0,2.24,1.24,25.34,-0.02,0.42,'frame');
+Ep(2,XEC1,'East centre frame – right band, step 1 (V2)','Stepped frame band (readymade)',12.74,12.99,1.24,25.34,-0.02,0.42,'frame');
+Ep(2,XEC1,'East centre frame – top band, step 1 (V2)','Stepped parapet band (readymade)',2.24,12.74,25.09,25.34,-0.02,0.42,'frame');
+Ep(2,XEC1,'East centre frame – left band, step 2 (V2)','Stepped frame band (readymade)',2.24,2.41,1.24,25.09,-0.02,0.33,'frame');
+Ep(2,XEC1,'East centre frame – right band, step 2 (V2)','Stepped frame band (readymade)',12.58,12.74,1.24,25.09,-0.02,0.33,'frame');
+Ep(2,XEC1,'East centre frame – top band, step 2 (V2)','Stepped parapet band (readymade)',2.41,12.58,24.93,25.09,-0.02,0.33,'frame');
+Ep(2,XEC1,'East centre frame – left band, step 3 (V2)','Stepped frame band (readymade)',2.41,2.58,1.24,24.93,-0.02,0.25,'frame');
+Ep(2,XEC1,'East centre frame – right band, step 3 (V2)','Stepped frame band (readymade)',12.41,12.58,1.24,24.93,-0.02,0.25,'frame');
+Ep(2,XEC1,'East centre frame – top band, step 3 (V2)','Stepped parapet band (readymade)',2.58,12.41,24.76,24.93,-0.02,0.25,'frame');
+Ep(2,XEC1,'East centre frame – left band, step 4 (V2)','Stepped frame band (readymade)',2.58,2.74,1.24,24.76,-0.02,0.17,'frame');
+Ep(2,XEC1,'East centre frame – right band, step 4 (V2)','Stepped frame band (readymade)',12.24,12.41,1.24,24.76,-0.02,0.17,'frame');
+Ep(2,XEC1,'East centre frame – top band, step 4 (V2)','Stepped parapet band (readymade)',2.74,12.24,24.59,24.76,-0.02,0.17,'frame');
+Ep(2,XEC1,'East centre frame – left band, step 5 (V2)','Stepped frame band (readymade)',2.74,2.91,1.24,24.59,-0.02,0.08,'frame');
+Ep(2,XEC1,'East centre frame – right band, step 5 (V2)','Stepped frame band (readymade)',12.08,12.24,1.24,24.59,-0.02,0.08,'frame');
+Ep(2,XEC1,'East centre frame – top band, step 5 (V2)','Stepped parapet band (readymade)',2.91,12.08,24.43,24.59,-0.02,0.08,'frame');
+Ep(2,XEC1,'East door surround – left pier (+12") (V2)','Door surround band (10")',4.16,5.0,1.24,22.01,-0.02,1.0,'sband');
+Ep(2,XEC1,'East door surround – right pier (+12") (V2)','Door surround band (10")',9.99,10.82,1.24,22.01,-0.02,1.0,'sband');
+Ep(2,XEC1,'East door cap (+14", 7\'-2") (V2)','Projecting cap',3.91,11.08,22.01,22.34,-0.02,1.17,'frame');
+Ep(2,XEC1,'East tall door – frame (+2") (V2)','Door frame (wood)',5.0,9.99,1.24,22.01,-0.02,0.17,'door');
+Ep(2,XEC1,'East tall door – lower leaf (V2)','Door leaf (wood)',5.33,9.66,1.25,10.51,-0.02,0.22,'door');
+Ep(2,XEC1,'East tall door – upper leaf (V2)','Door leaf (wood)',5.33,9.66,12.75,22.01,-0.02,0.22,'door');
+Ep(2,XEC1,'East tall door – moulding 1 (1.25) (V2)','Door moulding (wood)',5.5600000000000005,9.43,1.48,10.28,-0.02,0.24,'door');
+Ep(2,XEC1,'East tall door – moulding 2 (1.25) (V2)','Door moulding (wood)',5.73,9.26,1.65,10.11,-0.02,0.25,'door');
+Ep(2,XEC1,'East tall door – moulding 3 (1.25) (V2)','Door moulding (wood)',5.9,9.09,1.8199999999999998,9.94,-0.02,0.26,'door');
+Ep(2,XEC1,'East tall door – moulding 1 (12.75) (V2)','Door moulding (wood)',5.5600000000000005,9.43,12.98,21.78,-0.02,0.24,'door');
+Ep(2,XEC1,'East tall door – moulding 2 (12.75) (V2)','Door moulding (wood)',5.73,9.26,13.15,21.610000000000003,-0.02,0.25,'door');
+Ep(2,XEC1,'East tall door – moulding 3 (12.75) (V2)','Door moulding (wood)',5.9,9.09,13.32,21.44,-0.02,0.26,'door');
+Ep(2,XEC1,'East tall door – middle band (+10") (V2)','Band between the two door leaves',5.33,9.66,10.51,12.75,-0.02,0.83,'sband');
+el('','',XEC1+0.22,XEC1+0.24,2.0,9.75,ZE(6.55),ZE(6.47),'dark',{face:'E',ev:2});
+el('','',XEC1+0.22,XEC1+0.24,2.0,9.75,ZE(7.04),ZE(6.96),'dark',{face:'E',ev:2});
+el('','',XEC1+0.22,XEC1+0.24,2.0,9.75,ZE(7.53),ZE(7.45),'dark',{face:'E',ev:2});
+el('','',XEC1+0.22,XEC1+0.24,2.0,9.75,ZE(8.02),ZE(7.94),'dark',{face:'E',ev:2});
+el('','',XEC1+0.22,XEC1+0.24,2.0,9.75,ZE(8.51),ZE(8.43),'dark',{face:'E',ev:2});
+el('','',XEC1+0.22,XEC1+0.24,13.49,21.28,ZE(6.55),ZE(6.47),'dark',{face:'E',ev:2});
+el('','',XEC1+0.22,XEC1+0.24,13.49,21.28,ZE(7.04),ZE(6.96),'dark',{face:'E',ev:2});
+el('','',XEC1+0.22,XEC1+0.24,13.49,21.28,ZE(7.53),ZE(7.45),'dark',{face:'E',ev:2});
+el('','',XEC1+0.22,XEC1+0.24,13.49,21.28,ZE(8.02),ZE(7.94),'dark',{face:'E',ev:2});
+el('','',XEC1+0.22,XEC1+0.24,13.49,21.28,ZE(8.51),ZE(8.43),'dark',{face:'E',ev:2});
+Ep(2,XEC1,'East 1" groove 1 – centre side 1 (V2)','Groove line (1" = 0.083 ft)',1.0,2.0,1.66,1.743,0,0.012,'groove');
+Ep(2,XEC1,'East 1" groove 1 – centre side 2.91 (V2)','Groove line (1" = 0.083 ft)',2.91,4.16,1.66,1.743,0,0.012,'groove');
+Ep(2,XEC1,'East 1" groove 2 – centre side 1 (V2)','Groove line (1" = 0.083 ft)',1.0,2.0,8.0,8.083,0,0.012,'groove');
+Ep(2,XEC1,'East 1" groove 2 – centre side 2.91 (V2)','Groove line (1" = 0.083 ft)',2.91,4.16,8.0,8.083,0,0.012,'groove');
+Ep(2,XEC1,'East 1" groove 3 – centre side 1 (V2)','Groove line (1" = 0.083 ft)',1.0,2.0,12.01,12.093,0,0.012,'groove');
+Ep(2,XEC1,'East 1" groove 3 – centre side 2.91 (V2)','Groove line (1" = 0.083 ft)',2.91,4.16,12.01,12.093,0,0.012,'groove');
+Ep(2,XEC1,'East 1" groove 4 – centre side 1 (V2)','Groove line (1" = 0.083 ft)',1.0,2.0,18.34,18.423,0,0.012,'groove');
+Ep(2,XEC1,'East 1" groove 4 – centre side 2.91 (V2)','Groove line (1" = 0.083 ft)',2.91,4.16,18.34,18.423,0,0.012,'groove');
+Ep(2,XEC1,'East 1" groove 1 – centre side 10.82 (V2)','Groove line (1" = 0.083 ft)',10.82,12.08,1.66,1.743,0,0.012,'groove');
+Ep(2,XEC1,'East 1" groove 2 – centre side 10.82 (V2)','Groove line (1" = 0.083 ft)',10.82,12.08,8.0,8.083,0,0.012,'groove');
+Ep(2,XEC1,'East 1" groove 3 – centre side 10.82 (V2)','Groove line (1" = 0.083 ft)',10.82,12.08,12.01,12.093,0,0.012,'groove');
+Ep(2,XEC1,'East 1" groove 4 – centre side 10.82 (V2)','Groove line (1" = 0.083 ft)',10.82,12.08,18.34,18.423,0,0.012,'groove');
+Ep(2,XEG,'East – garage wall (V2)','Flat plastered wall',13.66,44.35,1.24,15.0,-0.02,0,'plaster');
+Ep(2,XEG,'East garage frame – left band, step 1 (V2)','Stepped frame band (readymade)',13.66,13.91,1.24,15.0,-0.02,0.42,'frame');
+Ep(2,XEG,'East garage frame – right band, step 1 (V2)','Stepped frame band (readymade)',44.1,44.35,1.24,15.0,-0.02,0.42,'frame');
+Ep(2,XEG,'East garage frame – top band, step 1 (V2)','Stepped parapet band (readymade)',13.91,44.1,14.75,15.0,-0.02,0.42,'frame');
+Ep(2,XEG,'East garage frame – left band, step 2 (V2)','Stepped frame band (readymade)',13.91,14.08,1.24,14.75,-0.02,0.33,'frame');
+Ep(2,XEG,'East garage frame – right band, step 2 (V2)','Stepped frame band (readymade)',43.93,44.1,1.24,14.75,-0.02,0.33,'frame');
+Ep(2,XEG,'East garage frame – top band, step 2 (V2)','Stepped parapet band (readymade)',14.08,43.93,14.59,14.75,-0.02,0.33,'frame');
+Ep(2,XEG,'East garage frame – left band, step 3 (V2)','Stepped frame band (readymade)',14.08,14.24,1.24,14.59,-0.02,0.25,'frame');
+Ep(2,XEG,'East garage frame – right band, step 3 (V2)','Stepped frame band (readymade)',43.77,43.93,1.24,14.59,-0.02,0.25,'frame');
+Ep(2,XEG,'East garage frame – top band, step 3 (V2)','Stepped parapet band (readymade)',14.24,43.77,14.42,14.59,-0.02,0.25,'frame');
+Ep(2,XEG,'East garage frame – left band, step 4 (V2)','Stepped frame band (readymade)',14.24,14.41,1.24,14.42,-0.02,0.17,'frame');
+Ep(2,XEG,'East garage frame – right band, step 4 (V2)','Stepped frame band (readymade)',43.59,43.77,1.24,14.42,-0.02,0.17,'frame');
+Ep(2,XEG,'East garage frame – top band, step 4 (V2)','Stepped parapet band (readymade)',14.41,43.59,14.25,14.42,-0.02,0.17,'frame');
+Ep(2,XEG,'East garage frame – left band, step 5 (V2)','Stepped frame band (readymade)',14.41,14.58,1.24,14.25,-0.02,0.08,'frame');
+Ep(2,XEG,'East garage frame – right band, step 5 (V2)','Stepped frame band (readymade)',43.43,43.59,1.24,14.25,-0.02,0.08,'frame');
+Ep(2,XEG,'East garage frame – top band, step 5 (V2)','Stepped parapet band (readymade)',14.58,43.43,14.09,14.25,-0.02,0.08,'frame');
+Ep(2,XEG,'East garage reveal strip – left (7") (V2)','Flat plastered strip',14.58,15.16,1.24,14.09,-0.02,0,'plaster');
+Ep(2,XEG,'East garage reveal strip – right (7") (V2)','Flat plastered strip',42.85,43.43,1.24,14.09,-0.02,0,'plaster');
+Ep(2,XEG,'East garage parapet block – south (V2)','Parapet block (plastered)',13.08,14.58,15.0,15.34,-1.0,0.42,'plaster');
+Ep(2,XEG,'East garage parapet block – north (V2)','Parapet block (plastered)',43.43,44.93,15.0,15.34,-1.0,0.42,'plaster');
+Ep(2,XEG,'East garage panel (+4") – slat zone (V2)','Panel (+4")',15.16,42.85,10.67,14.09,-0.02,0.33,'panel');
+Ep(2,XEG,'East garage slat 5 (7½") (V2)','Horizontal strip (+4"), plastered',15.24,42.77,10.67,11.28,0.3,0.36,'panel');
+Ep(2,XEG,'East garage slat 4 (7½") (V2)','Horizontal strip (+4"), plastered',15.24,42.77,11.37,11.99,0.3,0.36,'panel');
+Ep(2,XEG,'East garage slat 3 (7½") (V2)','Horizontal strip (+4"), plastered',15.24,42.77,12.07,12.68,0.3,0.36,'panel');
+Ep(2,XEG,'East garage slat 2 (7½") (V2)','Horizontal strip (+4"), plastered',15.24,42.77,12.77,13.39,0.3,0.36,'panel');
+Ep(2,XEG,'East garage slat 1 (7½") (V2)','Horizontal strip (+4"), plastered',15.24,42.77,13.47,14.09,0.3,0.36,'panel');
+Ep(2,XEG,'East garage bay left – left jamb (V2)','Panel (+4")',15.16,15.66,1.24,10.67,-0.02,0.33,'panel');
+Ep(2,XEG,'East garage bay left – right jamb (V2)','Panel (+4")',22.9,23.38,1.24,10.67,-0.02,0.33,'panel');
+Ep(2,XEG,'East garage bay left – head (V2)','Panel (+4")',15.66,22.9,10.17,10.67,-0.02,0.33,'panel');
+Ep(2,XEG,'East garage bay left – sill (V2)','Panel (+4")',15.66,22.9,1.24,1.33,-0.02,0.33,'panel');
+Ep(2,XEG,'East garage left opening – frame step 1 left (V2)','Opening frame band',15.66,15.99,1.33,10.17,-0.02,0.3,'frame');
+Ep(2,XEG,'East garage left opening – frame step 1 right (V2)','Opening frame band',22.57,22.9,1.33,10.17,-0.02,0.3,'frame');
+Ep(2,XEG,'East garage left opening – frame step 1 top (V2)','Opening frame band',15.99,22.57,9.84,10.17,-0.02,0.3,'frame');
+Ep(2,XEG,'East garage left opening – frame step 1 bottom (V2)','Opening frame band',15.99,22.57,1.33,1.6600000000000001,-0.02,0.3,'frame');
+Ep(2,XEG,'East garage left opening – frame step 2 left (V2)','Opening frame band',15.66,16.16,1.33,10.17,-0.02,0.27,'frame');
+Ep(2,XEG,'East garage left opening – frame step 2 right (V2)','Opening frame band',22.4,22.9,1.33,10.17,-0.02,0.27,'frame');
+Ep(2,XEG,'East garage left opening – frame step 2 top (V2)','Opening frame band',16.16,22.4,9.67,10.17,-0.02,0.27,'frame');
+Ep(2,XEG,'East garage left opening – frame step 2 bottom (V2)','Opening frame band',16.16,22.4,1.33,1.83,-0.02,0.27,'frame');
+winE(2,XEG,'East Glass – garage left (V2)',15.66,22.9,1.33,10.17,0.25,1,'glass');
+Ep(2,XEG,'East garage bay centre – left jamb (V2)','Panel (+4")',24.89,25.4,1.24,10.67,-0.02,0.33,'panel');
+Ep(2,XEG,'East garage bay centre – right jamb (V2)','Panel (+4")',32.62,33.12,1.24,10.67,-0.02,0.33,'panel');
+Ep(2,XEG,'East garage bay centre – head (V2)','Panel (+4")',25.4,32.62,10.17,10.67,-0.02,0.33,'panel');
+Ep(2,XEG,'East garage bay centre – sill (V2)','Panel (+4")',25.4,32.62,1.24,1.33,-0.02,0.33,'panel');
+Ep(2,XEG,'East garage centre opening – frame step 1 left (V2)','Opening frame band',25.4,25.729999999999997,1.33,10.17,-0.02,0.3,'frame');
+Ep(2,XEG,'East garage centre opening – frame step 1 right (V2)','Opening frame band',32.29,32.62,1.33,10.17,-0.02,0.3,'frame');
+Ep(2,XEG,'East garage centre opening – frame step 1 top (V2)','Opening frame band',25.729999999999997,32.29,9.84,10.17,-0.02,0.3,'frame');
+Ep(2,XEG,'East garage centre opening – frame step 1 bottom (V2)','Opening frame band',25.729999999999997,32.29,1.33,1.6600000000000001,-0.02,0.3,'frame');
+Ep(2,XEG,'East garage centre opening – frame step 2 left (V2)','Opening frame band',25.4,25.9,1.33,10.17,-0.02,0.27,'frame');
+Ep(2,XEG,'East garage centre opening – frame step 2 right (V2)','Opening frame band',32.12,32.62,1.33,10.17,-0.02,0.27,'frame');
+Ep(2,XEG,'East garage centre opening – frame step 2 top (V2)','Opening frame band',25.9,32.12,9.67,10.17,-0.02,0.27,'frame');
+Ep(2,XEG,'East garage centre opening – frame step 2 bottom (V2)','Opening frame band',25.9,32.12,1.33,1.83,-0.02,0.27,'frame');
+winE(2,XEG,'East Door – garage centre (V2)',25.4,32.62,1.33,10.17,0.17,1,'door');
+Ep(2,XEG,'East garage bay right – left jamb (V2)','Panel (+4")',34.62,35.12,1.24,10.67,-0.02,0.33,'panel');
+Ep(2,XEG,'East garage bay right – right jamb (V2)','Panel (+4")',42.35,42.85,1.24,10.67,-0.02,0.33,'panel');
+Ep(2,XEG,'East garage bay right – head (V2)','Panel (+4")',35.12,42.35,10.17,10.67,-0.02,0.33,'panel');
+Ep(2,XEG,'East garage bay right – sill (V2)','Panel (+4")',35.12,42.35,1.24,1.33,-0.02,0.33,'panel');
+Ep(2,XEG,'East garage right opening – frame step 1 left (V2)','Opening frame band',35.12,35.449999999999996,1.33,10.17,-0.02,0.3,'frame');
+Ep(2,XEG,'East garage right opening – frame step 1 right (V2)','Opening frame band',42.02,42.35,1.33,10.17,-0.02,0.3,'frame');
+Ep(2,XEG,'East garage right opening – frame step 1 top (V2)','Opening frame band',35.449999999999996,42.02,9.84,10.17,-0.02,0.3,'frame');
+Ep(2,XEG,'East garage right opening – frame step 1 bottom (V2)','Opening frame band',35.449999999999996,42.02,1.33,1.6600000000000001,-0.02,0.3,'frame');
+Ep(2,XEG,'East garage right opening – frame step 2 left (V2)','Opening frame band',35.12,35.62,1.33,10.17,-0.02,0.27,'frame');
+Ep(2,XEG,'East garage right opening – frame step 2 right (V2)','Opening frame band',41.85,42.35,1.33,10.17,-0.02,0.27,'frame');
+Ep(2,XEG,'East garage right opening – frame step 2 top (V2)','Opening frame band',35.62,41.85,9.67,10.17,-0.02,0.27,'frame');
+Ep(2,XEG,'East garage right opening – frame step 2 bottom (V2)','Opening frame band',35.62,41.85,1.33,1.83,-0.02,0.27,'frame');
+winE(2,XEG,'East Glass – garage right (V2)',35.12,42.35,1.33,10.17,0.25,1,'glass');
+Ep(2,XEG,'East garage pier between bays – south (V2)','Panel (+4")',23.38,24.89,1.24,10.67,-0.02,0.33,'panel');
+Ep(2,XEG,'East garage pier between bays – north (V2)','Panel (+4")',33.12,34.62,1.24,10.67,-0.02,0.33,'panel');
+Ep(2,XEC2,'East – first floor wall (V2)','Flat plastered wall',14.0,44.0,14.99,25.34,-0.02,0,'plaster');
+Ep(2,XEC2,'East – first floor pier, south (1\'-0") (V2)','Plastered pier',13.99,14.99,14.99,25.34,-0.02,0.08,'plaster');
+Ep(2,XEC2,'East – first floor pier, north (1\'-0") (V2)','Plastered pier',43.01,44.01,14.99,25.34,-0.02,0.08,'plaster');
+Ep(2,XEC2,'East – first floor parapet block, south (V2)','Parapet block (plastered)',13.99,15.74,25.34,25.67,-1.0,0.3,'plaster');
+Ep(2,XEC2,'East – first floor parapet block, north (V2)','Parapet block (plastered)',42.27,44.01,25.34,25.67,-1.0,0.3,'plaster');
+Ep(2,XEC2,'East first floor frame – left band, step 1 (V2)','Stepped frame band (readymade)',14.99,15.49,14.99,25.34,-0.02,0.42,'frame');
+Ep(2,XEC2,'East first floor frame – right band, step 1 (V2)','Stepped frame band (readymade)',42.51,43.01,14.99,25.34,-0.02,0.42,'frame');
+Ep(2,XEC2,'East first floor frame – top band, step 1 (V2)','Stepped parapet band (readymade)',15.49,42.51,24.84,25.34,-0.02,0.42,'frame');
+Ep(2,XEC2,'East first floor frame – left band, step 2 (V2)','Stepped frame band (readymade)',15.49,15.66,14.99,24.84,-0.02,0.33,'frame');
+Ep(2,XEC2,'East first floor frame – right band, step 2 (V2)','Stepped frame band (readymade)',42.35,42.51,14.99,24.84,-0.02,0.33,'frame');
+Ep(2,XEC2,'East first floor frame – top band, step 2 (V2)','Stepped parapet band (readymade)',15.66,42.35,24.67,24.84,-0.02,0.33,'frame');
+Ep(2,XEC2,'East first floor frame – left band, step 3 (V2)','Stepped frame band (readymade)',15.66,15.83,14.99,24.67,-0.02,0.25,'frame');
+Ep(2,XEC2,'East first floor frame – right band, step 3 (V2)','Stepped frame band (readymade)',42.19,42.35,14.99,24.67,-0.02,0.25,'frame');
+Ep(2,XEC2,'East first floor frame – top band, step 3 (V2)','Stepped parapet band (readymade)',15.83,42.19,24.51,24.67,-0.02,0.25,'frame');
+Ep(2,XEC2,'East first floor frame – left band, step 4 (V2)','Stepped frame band (readymade)',15.83,15.99,14.99,24.51,-0.02,0.17,'frame');
+Ep(2,XEC2,'East first floor frame – right band, step 4 (V2)','Stepped frame band (readymade)',42.01,42.19,14.99,24.51,-0.02,0.17,'frame');
+Ep(2,XEC2,'East first floor frame – top band, step 4 (V2)','Stepped parapet band (readymade)',15.99,42.01,24.34,24.51,-0.02,0.17,'frame');
+Ep(2,XEC2,'East first floor frame – left band, step 5 (V2)','Stepped frame band (readymade)',15.99,16.16,14.99,24.34,-0.02,0.08,'frame');
+Ep(2,XEC2,'East first floor frame – right band, step 5 (V2)','Stepped frame band (readymade)',41.85,42.01,14.99,24.34,-0.02,0.08,'frame');
+Ep(2,XEC2,'East first floor frame – top band, step 5 (V2)','Stepped parapet band (readymade)',16.16,41.85,24.17,24.34,-0.02,0.08,'frame');
+Ep(2,XEC2,'East first floor window – cap (+14") (V2)','Projecting cap',17.97,38.45,21.18,21.5,-0.02,1.17,'frame');
+Ep(2,XEC2,'East first floor window – surround, left (+12") (V2)','Window surround band',18.3,19.47,12.0,21.18,-0.02,1.0,'sband');
+Ep(2,XEC2,'East first floor window – surround, right (+12") (V2)','Window surround band',36.95,38.12,12.0,21.18,-0.02,1.0,'sband');
+Ep(2,XEC2,'East first floor window – surround, head (+12") (V2)','Window surround band',19.47,36.95,20.0,21.18,-0.02,1.0,'sband');
+Ep(2,XEC2,'East first floor window – panel (+8") (V2)','Recessed panel',19.47,36.95,12.0,20.0,-0.02,0.67,'panel');
+Ep(2,XEC2,'East first floor window – surround step 1 (left) (V2)','Window surround step',18.8,18.970000000000002,12.0,20.68,-0.02,0.92,'sband');
+Ep(2,XEC2,'East first floor window – surround step 1 (right) (V2)','Window surround step',37.449999999999996,37.62,12.0,20.68,-0.02,0.92,'sband');
+Ep(2,XEC2,'East first floor window – surround step 1 (head) (V2)','Window surround step',18.970000000000002,37.449999999999996,20.509999999999998,20.68,-0.02,0.92,'sband');
+Ep(2,XEC2,'East first floor window – surround step 2 (left) (V2)','Window surround step',18.97,19.14,12.0,20.5,-0.02,0.84,'sband');
+Ep(2,XEC2,'East first floor window – surround step 2 (right) (V2)','Window surround step',37.28,37.45,12.0,20.5,-0.02,0.84,'sband');
+Ep(2,XEC2,'East first floor window – surround step 2 (head) (V2)','Window surround step',19.14,37.28,20.33,20.5,-0.02,0.84,'sband');
+Ep(2,XEC2,'East first floor window – surround step 3 (left) (V2)','Window surround step',19.14,19.310000000000002,12.0,20.34,-0.02,0.76,'sband');
+Ep(2,XEC2,'East first floor window – surround step 3 (right) (V2)','Window surround step',37.11,37.28,12.0,20.34,-0.02,0.76,'sband');
+Ep(2,XEC2,'East first floor window – surround step 3 (head) (V2)','Window surround step',19.310000000000002,37.11,20.169999999999998,20.34,-0.02,0.76,'sband');
+Ep(2,XEC2,'East first floor window – surround step 4 (left) (V2)','Window surround step',19.3,19.470000000000002,12.0,20.18,-0.02,0.7,'sband');
+Ep(2,XEC2,'East first floor window – surround step 4 (right) (V2)','Window surround step',36.949999999999996,37.12,12.0,20.18,-0.02,0.7,'sband');
+Ep(2,XEC2,'East first floor window – surround step 4 (head) (V2)','Window surround step',19.470000000000002,36.949999999999996,20.009999999999998,20.18,-0.02,0.7,'sband');
+winE(2,XEC2,'East first floor window (4 panes) (V2)',19.59,36.82,12.0,19.88,0.72,4,'glass',[22.32,28.21,34.04]);
+Ep(2,XEC2,'East 1" groove 1 – first floor 13.99 (V2)','Groove line (1" = 0.083 ft)',13.99,14.99,18.34,18.423,0,0.012,'groove');
+Ep(2,XEC2,'East 1" groove 1 – first floor 16.16 (V2)','Groove line (1" = 0.083 ft)',16.16,18.3,18.34,18.423,0,0.012,'groove');
+Ep(2,XEC2,'East 1" groove 1 – first floor 38.12 (V2)','Groove line (1" = 0.083 ft)',38.12,41.85,18.34,18.423,0,0.012,'groove');
+Ep(2,XEC2,'East 1" groove 1 – first floor 43.01 (V2)','Groove line (1" = 0.083 ft)',43.01,44.01,18.34,18.423,0,0.012,'groove');
+Ep(2,XEC2,'East 1" groove 1 – first floor top 16.16 (V2)','Groove line (1" = 0.083 ft)',16.16,41.85,22.34,22.423,0,0.012,'groove');
+Ep(2,XET,'East – top floor wall (V2)','Flat plastered wall',6.02,44.01,25.34,35.68,-0.02,0,'plaster');
+Ep(2,XET,'East – tall block front band side (1\'-0") (V2)','Readymade band (side)',5.02,6.02,25.34,35.68,-0.02,0.02,'frame');
+Ep(2,XET,'East – top floor pier, north (1\'-0") (V2)','Plastered pier',43.01,44.01,25.34,35.68,-0.02,0.08,'plaster');
+Ep(2,XET,'East – top floor parapet block, south (V2)','Parapet block (plastered)',6.02,7.77,35.68,36.02,-1.2,0.3,'plaster');
+Ep(2,XET,'East – top floor parapet block, north (V2)','Parapet block (plastered)',42.27,44.01,35.68,36.02,-1.2,0.3,'plaster');
+Ep(2,XET,'East – top floor pier, south (1\'-0") (V2)','Plastered pier',6.02,7.02,25.34,35.68,-0.02,0.08,'plaster');
+Ep(2,XET,'East top floor frame – left band, step 1 (V2)','Stepped frame band (readymade)',7.02,7.53,25.34,35.68,-0.02,0.42,'frame');
+Ep(2,XET,'East top floor frame – right band, step 1 (V2)','Stepped frame band (readymade)',42.51,43.01,25.34,35.68,-0.02,0.42,'frame');
+Ep(2,XET,'East top floor frame – top band, step 1 (V2)','Stepped parapet band (readymade)',7.53,42.51,35.18,35.68,-0.02,0.42,'frame');
+Ep(2,XET,'East top floor frame – left band, step 2 (V2)','Stepped frame band (readymade)',7.53,7.69,25.34,35.18,-0.02,0.33,'frame');
+Ep(2,XET,'East top floor frame – right band, step 2 (V2)','Stepped frame band (readymade)',42.35,42.51,25.34,35.18,-0.02,0.33,'frame');
+Ep(2,XET,'East top floor frame – top band, step 2 (V2)','Stepped parapet band (readymade)',7.69,42.35,35.02,35.18,-0.02,0.33,'frame');
+Ep(2,XET,'East top floor frame – left band, step 3 (V2)','Stepped frame band (readymade)',7.69,7.86,25.34,35.02,-0.02,0.25,'frame');
+Ep(2,XET,'East top floor frame – right band, step 3 (V2)','Stepped frame band (readymade)',42.19,42.35,25.34,35.02,-0.02,0.25,'frame');
+Ep(2,XET,'East top floor frame – top band, step 3 (V2)','Stepped parapet band (readymade)',7.86,42.19,34.85,35.02,-0.02,0.25,'frame');
+Ep(2,XET,'East top floor frame – left band, step 4 (V2)','Stepped frame band (readymade)',7.86,8.03,25.34,34.85,-0.02,0.17,'frame');
+Ep(2,XET,'East top floor frame – right band, step 4 (V2)','Stepped frame band (readymade)',42.01,42.19,25.34,34.85,-0.02,0.17,'frame');
+Ep(2,XET,'East top floor frame – top band, step 4 (V2)','Stepped parapet band (readymade)',8.03,42.01,34.68,34.85,-0.02,0.17,'frame');
+Ep(2,XET,'East top floor frame – left band, step 5 (V2)','Stepped frame band (readymade)',8.03,8.19,25.34,34.68,-0.02,0.08,'frame');
+Ep(2,XET,'East top floor frame – right band, step 5 (V2)','Stepped frame band (readymade)',41.85,42.01,25.34,34.68,-0.02,0.08,'frame');
+Ep(2,XET,'East top floor frame – top band, step 5 (V2)','Stepped parapet band (readymade)',8.19,41.85,34.52,34.68,-0.02,0.08,'frame');
+Ep(2,XET,'East 1" groove 1 – top floor 8.19 (V2)','Groove line (1" = 0.083 ft)',8.19,23.9,28.6,28.683,0,0.012,'groove');
+Ep(2,XET,'East 1" groove 1 – top floor 30.65 (V2)','Groove line (1" = 0.083 ft)',30.65,41.85,28.6,28.683,0,0.012,'groove');
+Ep(1,XEG,'East tower – wall (V1)','Flat plastered wall',45.19,53.18,1.24,34.76,-0.02,0,'plaster');
+Ep(1,XEG,'East tower – left patta (6", +12") (V1)','Readymade band (side patta)',45.64,46.14,1.24,32.34,-0.02,1.0,'frame');
+Ep(1,XEG,'East tower – right patta (6", +12") (V1)','Readymade band (side patta)',49.14,49.64,1.24,32.34,-0.02,1.0,'frame');
+Ep(1,XEG,'East tower – head patta (+12") (V1)','Readymade band (front patta)',46.14,49.14,31.84,32.34,-0.02,1.0,'frame');
+Ep(1,XEG,'East tower – panel (+8", 3\'-0") (V1)','Recessed panel',46.14,49.14,1.51,31.84,-0.02,0.67,'panel');
+Ep(1,XEG,'East tower – window column (+9", 2\'-0") (V1)','Window column (+9")',46.64,48.64,1.51,30.76,-0.02,0.75,'panel');
+Ep(1,XEG,'East tower window frame – ground floor (V1)','Window frame band',46.64,48.64,5.08,9.41,-0.02,0.78,'frame');
+Ep(1,XEG,'East tower window frame – first floor (V1)','Window frame band',46.64,48.64,12.5,19.76,-0.02,0.78,'frame');
+Ep(1,XEG,'East tower window frame – second floor (V1)','Window frame band',46.64,48.64,22.84,30.35,-0.02,0.78,'frame');
+Ep(1,XEG,'East tower – cap (+14", 4\'-8") (V1)','Projecting cap',45.31,49.98,32.34,32.68,-0.02,1.17,'frame');
+winE(1,XEG,'East tower window – ground floor (2\'-0" × 4\'-0") (V1)',46.81,48.48,5.25,9.25,0.72,1,'glass');
+winE(1,XEG,'East tower window – first floor (2\'-0" × 6\'-11") (V1)',46.81,48.48,12.67,19.58,0.72,1,'glass');
+winE(1,XEG,'East tower window – second floor (2\'-0" × 7\'-2") (V1)',46.81,48.48,23.01,30.18,0.72,1,'glass');
+Ep(1,XEG,'East tower – corner pier (1\'-2") (V1)','Plastered corner pier',52.02,53.18,1.24,34.76,-0.02,0.08,'plaster');
+Ep(1,XEG,'East tower top band – right band, step 1 (V1)','Stepped frame band (readymade)',53.02,53.18,32.68,35.68,-0.02,0.42,'frame');
+Ep(1,XEG,'East tower top band – top band, step 1 (V1)','Stepped parapet band (readymade)',45.19,53.02,35.43,35.68,-0.02,0.42,'frame');
+Ep(1,XEG,'East tower top band – right band, step 2 (V1)','Stepped frame band (readymade)',52.86,53.02,32.68,35.43,-0.02,0.33,'frame');
+Ep(1,XEG,'East tower top band – top band, step 2 (V1)','Stepped parapet band (readymade)',45.19,52.86,35.26,35.43,-0.02,0.33,'frame');
+Ep(1,XEG,'East tower top band – right band, step 3 (V1)','Stepped frame band (readymade)',52.68,52.86,32.68,35.26,-0.02,0.25,'frame');
+Ep(1,XEG,'East tower top band – top band, step 3 (V1)','Stepped parapet band (readymade)',45.19,52.68,35.1,35.26,-0.02,0.25,'frame');
+Ep(1,XEG,'East tower top band – right band, step 4 (V1)','Stepped frame band (readymade)',52.52,52.68,32.68,35.1,-0.02,0.17,'frame');
+Ep(1,XEG,'East tower top band – top band, step 4 (V1)','Stepped parapet band (readymade)',45.19,52.52,34.93,35.1,-0.02,0.17,'frame');
+Ep(1,XEG,'East tower top band – right band, step 5 (V1)','Stepped frame band (readymade)',52.36,52.52,32.68,34.93,-0.02,0.08,'frame');
+Ep(1,XEG,'East tower top band – top band, step 5 (V1)','Stepped parapet band (readymade)',45.19,52.36,34.76,34.93,-0.02,0.08,'frame');
+Ep(1,XEG,'East tower parapet block (V1)','Parapet block (plastered)',50.27,52.02,35.68,36.02,-1.2,0.3,'plaster');
+Ep(1,XEG,'East 1" groove 1 – tower 49.64 (V1)','Groove line (1" = 0.083 ft)',49.64,52.02,9.33,9.413,0,0.012,'groove');
+Ep(1,XEG,'East 1" groove 2 – tower 49.64 (V1)','Groove line (1" = 0.083 ft)',49.64,52.02,12.5,12.583,0,0.012,'groove');
+Ep(1,XEG,'East 1" groove 3 – tower 49.64 (V1)','Groove line (1" = 0.083 ft)',49.64,52.02,19.68,19.763,0,0.012,'groove');
+Ep(1,XEG,'East 1" groove 4 – tower 49.64 (V1)','Groove line (1" = 0.083 ft)',49.64,52.02,22.84,22.923,0,0.012,'groove');
+Ep(1,XEG,'East 1" groove 5 – tower 49.64 (V1)','Groove line (1" = 0.083 ft)',49.64,52.02,30.01,30.093,0,0.012,'groove');
+
 // ---- labels ----
 const labels=[];
 let LDIR=null;function label(text,pos,cls,grp){const d=document.createElement('div');d.className='lab '+(cls||'');d.textContent=text;view.appendChild(d);const l={d,p:new THREE.Vector3(...pos),grp,dir:LDIR||(pos[2]<-20?[0,-1]:[0,1])};labels.push(l);return l;}
@@ -504,6 +915,7 @@ chainV(XN-35.6,[[P,Y(19.75),'19\'-9"'],[Y(19.75),Y(24.09),'4\'-4"']]);
 chainV(XN+1.8,[[P,Y(13.75),'13\'-9"']]);
 chainV(XN-64.9,[[Y(21.09),Y(29.93),'8\'-10"'],[Y(10.25),Y(21.09),'10\'-10"']]);
 for(const w of wins){const u=w.userData,nf=u.face==='N';
+  if(u.face==='E'){LDIR=[1,0];const l=label(`${fi(u.z1-u.z0)} × ${fi(u.y1-u.y0)}`,[u.x1+0.3,(u.y0+u.y1)/2,(u.z0+u.z1)/2],'w','wins');l.ev=u.ev;LDIR=null;continue;}
   if(u.face==='W'){LDIR=[-1,0];label(`${fi(u.z1-u.z0)} × ${fi(u.y1-u.y0)}`,[u.x0-0.3,(u.y0+u.y1)/2,(u.z0+u.z1)/2],'w','wins');LDIR=null;continue;}
   const off=nf?0:u.kind==='door'?1.8:u.x0>64?-1.8:0;label(`${fi(u.x1-u.x0)} × ${fi(u.y1-u.y0)}`,[(u.x0+u.x1)/2,(u.y0+u.y1)/2+off,nf?u.z0-0.3:u.z1+0.3],'w','wins');}
 // west dimension chains (along z, in front of the west face)
@@ -525,7 +937,7 @@ const ISX=u=>u.face==='W'||u.face==='E',HR=u=>ISX(u)?[u.z0,u.z1]:[u.x0,u.x1];
 function piecesOf(E,noBands){
   const u=E.userData,cov=[],F=u.face||'S',met=w=>F==='N'?-w.z0:F==='W'?-w.x0:F==='E'?w.x1:w.z1;
   const [ua0,ua1]=HR(u);
-  for(const M of all){if(M===E)continue;const v=M.userData;if(noBands&&v.kind==='frame')continue;if((v.face||'S')!==F)continue;
+  for(const M of all){if(M===E)continue;const v=M.userData;if(noBands&&v.kind==='frame')continue;if((v.face||'S')!==F)continue;if(u.ev&&v.ev&&u.ev!==v.ev)continue;
     const fe=met(u),fm=met(v);
     if(!(fm>fe+1e-4||(Math.abs(fm-fe)<=1e-4&&M.id>E.id)))continue;
     const [va0,va1]=HR(v);
@@ -545,7 +957,7 @@ function piecesOf(E,noBands){
 }
 // Readymade = only the three border frames (tall block, centre block, garage) on every face.
 // Every other band (window surrounds, caps, ledge, tower/column frames) is made on site and plastered.
-const READY=/^(Tall block frame|Centre block frame|Garage frame|North [ABC] – (left|right|top) band|West frame|West – centre front band side)/;
+const READY=/^(Tall block frame|Centre block frame|Garage frame|North [ABC] – (left|right|top) band|West frame|West – centre front band side|East (centre|garage|first floor|top floor) frame|East tower top band|East – (centre front|tall block front|upper) band side)/;
 for(const m of all){const u=m.userData;if(u.kind!=='frame')continue;
   if(/jaali/i.test(u.name)){u.kind='jaali';u.type='Jaali screen (readymade, not plaster)';m.material=mat.jaali;}
   else if(!READY.test(u.name)){u.kind='sband';u.type='Site-made band (plastered)';m.material=mat.sband;}
@@ -562,7 +974,7 @@ const psq=ps=>ps.reduce((s,r)=>s+pv(r).sq,0),prf=ps=>ps.reduce((s,r)=>s+pv(r).rf
 const ISDOOR=u=>u.kind==='door'||/door/i.test(u.name)||u.y0<=P+0.05;
 function edgeRft(u){const [a,b]=HR(u),W=dec(b-a),Hh=dec(u.y1-u.y0),d=ISDOOR(u);return {W,H:Hh,door:d,top:W*3*(d?1:2),sides:Hh*3*2,tot:W*3*(d?1:2)+Hh*3*2};}
 const WALL=['plaster','panel','xband','groove','sband'];
-const z5=()=>({wall:0,wallR:0,sband:0,sbandR:0,behind:0,band:0,bandR:0,open:0,edge:0,nw:0,nd:0,slat:0,slatR:0,jaali:0,whole:0}),TT={S:z5(),N:z5(),W:z5()};
+const z5=()=>({wall:0,wallR:0,sband:0,sbandR:0,behind:0,band:0,bandR:0,open:0,edge:0,nw:0,nd:0,slat:0,slatR:0,jaali:0,whole:0}),TT={S:z5(),N:z5(),W:z5(),E:z5()};
 for(const m of picks){const u=m.userData;if(u.y1<=P+1e-3)continue;const T=TT[u.face||'S'];
   if([...WALL,'frame','slat','jaali','glass','door'].includes(u.kind))T.whole+=pa(u.pieces);
   if(WALL.includes(u.kind)){T.wall+=psq(u.pieces);T.wallR+=prf(u.pieces);if(u.kind==='sband'){T.sband+=psq(u.pieces);T.sbandR+=prf(u.pieces);}}
@@ -701,7 +1113,7 @@ function selectFace(f){
       +(thin&&!INB(u)?r2('Measured as','<b>'+dec(Math.max(L,Hh)).toFixed(2)+' rft</b> (narrower than 12")'):r2('L × H',`${dec(L).toFixed(3)} × ${dec(Hh).toFixed(3)} = ${area.toFixed(2)} sq ft`,(area*0.092903).toFixed(2)+' sq m'))
       +(op?r2(E.door?'Edge plaster (door, no bottom)':'Edge plaster (window)',`${E.W.toFixed(3)} × 3 × ${E.door?1:2} + ${E.H.toFixed(3)} × 3 × 2 = <b>${E.tot.toFixed(2)} rft</b>`):'')
       +r2('Face',{N:'North (rear)',W:'West (side)',E:'East (side)'}[u.face]||'South (front)')
-      +r2('From left edge',u.face==='N'?`${fi(XN-b)} to ${fi(XN-a)} (north drawing)`:u.face==='W'?`${fi(a+39.142)} to ${fi(b+39.142)} (west drawing)`:`${fi(a)} to ${fi(b)}`)+r2('Levels above ground',`${fi(c)} to ${fi(d)}`)
+      +r2('From left edge',u.face==='N'?`${fi(XN-b)} to ${fi(XN-a)} (north drawing)`:u.face==='W'?`${fi(a+39.142)} to ${fi(b+39.142)} (west drawing)`:u.face==='E'?`${fi(6.03-b)} to ${fi(6.03-a)} (east drawing, version ${u.ev||'1 and 2'})`:`${fi(a)} to ${fi(b)}`)+r2('Levels above ground',`${fi(c)} to ${fi(d)}`)
       +(u.kind==='glass'||u.kind==='door'?'':(()=>{const pr=u.face==='N'?ZB-u.z0:u.face==='W'?XW-u.x0:u.z1;return r2('Surface stands',pr>0.005?fi(pr)+' forward of wall':'on main wall face');})())
       +(n>1&&!INB(u)?r2(`All ${n} visible pieces`,`${psq(u.pieces).toFixed(2)} sq ft + ${prf(u.pieces).toFixed(2)} rft`):'');
     lastTxt=`${u.name}${n>1?` (piece ${f.idx+1} of ${n})`:''}: L ${fi(L)} × H ${fi(Hh)} = ${thin?dec(Math.max(L,Hh)).toFixed(2)+' rft':area.toFixed(2)+' sq ft'}${op?`; edge plaster ${E.tot.toFixed(2)} rft`:''}; ${fi(a)} to ${fi(b)} from left edge; levels ${fi(c)} to ${fi(d)}`;
@@ -752,15 +1164,17 @@ qd.addEventListener('click',e=>{const b=e.target.closest('button');if(b)selectEl
 
 // Sr No labels on the south face
 // ---- toggles ----
-const st={dims:true,wins:true,x:false,glass:true,bill:false,bc:true};
+const st={dims:true,wins:true,x:false,glass:true,bill:false,bc:true,ev:2};
 function apply(){dimGroup.visible=st.dims;
   for(const m of picks){const u=m.userData;if(u._m===undefined)u._m=m.material;if(u.x)m.material=st.x?xHi:mat.xband;if(u.kind==='glass')m.visible=st.glass;
     if((!u.face||u.face==='N')&&!u.site&&BCAT[u.name]){const k=BCAT[u.name];let bm=BMAT[k];const fc=BFACE[u.name];
       if(fc&&m.geometry.groups&&m.geometry.groups.length===6){const sd=c=>c?BMAT[c]:bm;bm=[sd(fc[0]),sd(fc[1]),sd(fc[2]),sd(fc[3]),bm,bm];}
       m.material=st.bc?bm:(u.x&&st.x?xHi:u._m);if(st.bc&&u.kind==='glass')m.visible=true;}}
   billLines.visible=st.bc;
-  for(const l of labels)l.d.style.display=st[l.grp]?'':'none';}
-document.getElementById('tog').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[b.dataset.t]=!st[b.dataset.t];b.setAttribute('aria-pressed',st[b.dataset.t]);apply();});
+  for(const m of all){const u=m.userData;if(u.ev)m.visible=u.ev===st.ev&&(u.kind!=='glass'||st.glass||st.bc);}
+  const eb=document.getElementById('evbtn');if(eb)eb.textContent='East: version '+st.ev+(st.ev===1?' (top drawing)':' (bottom drawing)');
+  for(const l of labels)l.d.style.display=st[l.grp]&&!(l.ev&&l.ev!==st.ev)?'':'none';}
+document.getElementById('tog').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='evbtn'){st.ev=st.ev===1?2:1;apply();return;}st[b.dataset.t]=!st[b.dataset.t];b.setAttribute('aria-pressed',st[b.dataset.t]);apply();});
 apply();
 // ---- sun ----
 const sunI=document.getElementById('sun'),sunV=document.getElementById('sunv');
@@ -769,7 +1183,7 @@ function setSun(){const t=sunI.value/100,hr=6+t*12,az=(-0.5+t)*Math.PI*0.9,el=Ma
   const hh=Math.floor(hr),m=Math.round((hr-hh)*4)%4*15;sunV.textContent=((hh+11)%12+1)+(m?':'+m:'')+(hh<12?' am':' pm');}
 sunI.addEventListener('input',setSun);setSun();
 // ---- views (direction, target, width and height to fit) ----
-const V={front:[[0,0.05,1],[40.4,19,0],92,44],angle:[[-0.62,0.3,0.72],[40,16,0],94,46],side:[[0.86,0.16,0.48],[56,14,-6],72,42],top:[[0,1,0.2],[40.4,0,-8],96,60],x:[[-0.55,0.12,0.82],[2,30,0],14,20],north:[[0,0.05,-1],[40.4,19,-38],92,44],rear:[[0.6,0.3,-0.75],[40,16,-38],94,46],west:[[-1,0.05,0],[0,19,-17],50,42],westq:[[-0.8,0.3,0.55],[0,16,-16],54,46]};
+const V={front:[[0,0.05,1],[40.4,19,0],92,44],angle:[[-0.62,0.3,0.72],[40,16,0],94,46],side:[[0.86,0.16,0.48],[56,14,-6],72,42],top:[[0,1,0.2],[40.4,0,-8],96,60],x:[[-0.55,0.12,0.82],[2,30,0],14,20],north:[[0,0.05,-1],[40.4,19,-38],92,44],rear:[[0.6,0.3,-0.75],[40,16,-38],94,46],east:[[1,0.05,0],[80,19,-20],58,42],eastq:[[0.8,0.3,0.55],[80,16,-20],62,46],west:[[-1,0.05,0],[0,19,-17],50,42],westq:[[-0.8,0.3,0.55],[0,16,-16],54,46]};
 function fit(k){const [d,t,w,h]=V[k],vf=cam.fov*Math.PI/360,hf=Math.atan(Math.tan(vf)*cam.aspect);
   const dist=Math.max(h/2/Math.tan(vf),w/2/Math.tan(hf))*1.06+4,n=new THREE.Vector3(...d).normalize();
   return [new THREE.Vector3(...t).addScaledVector(n,dist),new THREE.Vector3(...t)];}
@@ -788,7 +1202,7 @@ function tick(now){
   for(const l of dimGroup.children){const c=l.geometry.boundingSphere.center,dx=cam.position.x-c.x,dz=cam.position.z-c.z;l.visible=(dx*l.userData.dir[0]+dz*l.userData.dir[1])>0.2*Math.hypot(dx,dz);}
   renderer.render(scene,cam);
   const w=view.clientWidth,h=view.clientHeight,dist=cam.position.distanceTo(ctl.target);
-  for(const l of labels){if(!st[l.grp])continue;const dx=cam.position.x-l.p.x,dz=cam.position.z-l.p.z,facing=(dx*l.dir[0]+dz*l.dir[1])>0.2*Math.hypot(dx,dz);v3.copy(l.p).project(cam);const vis=facing&&v3.z<1&&Math.abs(v3.x)<1.05&&Math.abs(v3.y)<1.05&&!(l.grp==='wins'&&dist>170);
+  for(const l of labels){if(!st[l.grp]||(l.ev&&l.ev!==st.ev))continue;const dx=cam.position.x-l.p.x,dz=cam.position.z-l.p.z,facing=(dx*l.dir[0]+dz*l.dir[1])>0.2*Math.hypot(dx,dz);v3.copy(l.p).project(cam);const vis=facing&&v3.z<1&&Math.abs(v3.x)<1.05&&Math.abs(v3.y)<1.05&&!(l.grp==='wins'&&dist>170);
     l.d.style.visibility=vis?'visible':'hidden';if(vis)l.d.style.transform=`translate(${(v3.x+1)/2*w}px,${(1-v3.y)/2*h}px) translate(-50%,-50%)`;}
   requestAnimationFrame(tick);
 }
